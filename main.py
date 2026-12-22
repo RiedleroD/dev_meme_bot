@@ -371,7 +371,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 async def leaderboard(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
 
-	replypromise = update.message.reply_text("loading leaderboard…", disable_notification=True)
+	reply = await update.message.reply_text("loading leaderboard…", disable_notification=True)
 
 	lb = Leaderboard(db)
 	scoredigits = floor(log10(lb.scores[0])) + 1
@@ -389,8 +389,6 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 			usermention = f"user `{user.userid}` \\(not found\\)"
 
 		lines.append(f"{user.rank}\\. `{user.score:{scoredigits}d}` \\- {usermention}")
-
-	reply = await replypromise
 
 	await reply.edit_text(
 		f"Leaderboard\\!\n–––\n{'\n'.join(lines)}",
