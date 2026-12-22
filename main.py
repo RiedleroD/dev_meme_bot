@@ -347,6 +347,8 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 			if tmsg is not None:
 				await kick_message(tmsg, context, db)
+			else:
+				await ban_user(context, chat.id, tuser)
 
 			# award score to all eligible users
 			for userid in votes:
