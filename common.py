@@ -150,6 +150,13 @@ async def register_joinmsg(msg: Message) -> None:
 	))
 	trunc_msgmem(join_messages)
 
+def get_authors(message: Message) -> list[User | Chat]:
+	'''
+	Everyone who is behind a message. Guest bots only write when someone calls them, so that includes the caller.
+	'''
+	authors = (message.from_user, message.sender_chat, message.guest_bot_caller_user, message.guest_bot_caller_chat)
+	return [author for author in authors if author is not None]
+
 def escape_md(txt: str) -> str:
 	return escape_markdown(txt, 2)
 
@@ -232,6 +239,13 @@ async def get_ments_from_msg(
 	else:
 		return None
 
+def starts_thread(message: Message) -> bool:
+	'''
+	Whether a message starts a comment section or forum topic.
+	Telegram sets it as reply_to_message for everything posted there, even if nobody replied to it.
+	'''
+	return bool(message.is_automatic_forward) or message.forum_topic_created is not None
+
 @overload
 async def get_reply_target(
 	message: Message,
@@ -259,7 +273,7 @@ async def get_reply_target(
 
 	:allow_ment: whether to allow looking through user mentions to find a target user. only allows one target for now
 	'''
-	if message.reply_to_message is not None:
+	if message.reply_to_message is not None and not starts_thread(message.reply_to_message):
 		if message.reply_to_message.from_user is None:
 			await message.reply_text("somehow we couldn't get the user of the replied message…")
 			return None

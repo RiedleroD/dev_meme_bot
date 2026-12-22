@@ -153,8 +153,9 @@ async def spamkick(update: Update, context: CallbackContext) -> None:
 
 	db.increment_vkscore(update.message.from_user.id)
 
-	if update.message.reply_to_message is not None:
-		await kick_message(update.message.reply_to_message, context, db, mark_as_spam=True)
+	reply = update.message.reply_to_message
+	if reply is not None and target.id in [author.id for author in common.get_authors(reply)]:
+		await kick_message(reply, context, db, mark_as_spam=True)
 	else:
 		await ban_user(context, update.message.chat.id, bannable=target, del_messages=True)
 
