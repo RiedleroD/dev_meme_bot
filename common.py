@@ -255,6 +255,7 @@ async def get_reply_target(
 ) -> tuple[Bannable, Message | None] | None:
 	'''
 	Returns the user and message that is supposed to be targeted. It might be a bot.
+	Guest bots only write when someone calls them, so for their messages it's the caller.
 	May return None if no target could be identified.
 
 	:allow_ment: whether to allow looking through user mentions to find a target user. only allows one target for now
@@ -264,10 +265,12 @@ async def get_reply_target(
 			await message.reply_text("somehow we couldn't get the user of the replied message…")
 			return None
 		else:
-			if message.reply_to_message.sender_chat is not None:
-				return (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
+			reply = message.reply_to_message
+			chat = reply.guest_bot_caller_chat or reply.sender_chat
+			if chat is not None:
+				return (BannableChatWithObj.from_chat(chat), reply)
 			else:
-				return (BannableUserWithObj.from_user(message.reply_to_message.from_user), message.reply_to_message)
+				return (BannableUserWithObj.from_user(reply.guest_bot_caller_user or reply.from_user), reply)
 	elif allow_ment:
 		# if the message isn't a reply, try finding mentions in the message
 		tuser = await get_ments_from_msg(message, False, sendback)
@@ -301,9 +304,8 @@ async def check_admin_to_user_action(
 	target = await get_reply_target(message, command, True)
 	if target is None:
 		return None
-	tuser, tmsg = target
-	if (not usable_on_bots) and (await tuser.get_obj(message.get_bot())).is_bot \
-		and (tmsg is None or tmsg.sender_chat is None):
+	tuser, _ = target
+	if (not usable_on_bots) and (await tuser.with_obj(message.get_bot())).is_bot:
 		await message.reply_text(f'/{command} isn\'t usable on bots', parse_mode=ParseMode.MARKDOWN_V2)
 		return None
 	return tuser
@@ -336,15 +338,14 @@ async def kick_message(
 	else:
 		raise Exception("could not associate kicked message with any user or channel-user")
 
-	for attrname in ('guest_bot_caller_user', 'guest_bot_caller_user', 'guest_bot_caller_chat', 'guest_bot_caller_chat'):
-		maybeuser: User | Chat | None
-		if (maybeuser := getattr(message, attrname)) is not None:
-			if isinstance(maybeuser, User):
-				users_to_ban.add(maybeuser.id)
-			elif isinstance(maybeuser, Chat):
-				chats_to_ban.add(maybeuser.id)
-			else:
-				... # unreachable
+	for caller in (message.guest_bot_caller_user, message.guest_bot_caller_chat):
+		if caller is None:
+			continue
+		associd = caller.id # get_reply_target counts the votes against the caller
+		if isinstance(caller, Chat):
+			chats_to_ban.add(caller.id)
+		elif not db.get_trusted(caller.id): # trusted users don't get banned for what a bot wrote
+			users_to_ban.add(caller.id)
 	# immediately delete any messages associated with this votekick to unclog chat
 	messages_to_delete.update(db.pop_vk_messages(associd))
 	# get rid of deleted messages in memory so we can remember more potentially important messages
