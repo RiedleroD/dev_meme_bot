@@ -31,7 +31,7 @@ If you want to use this bot outside that group, please contact the developer: \
 
 def on_command(application: Application, name: str) -> Callable[[Callable], Callable]:
 	def add_it(func: Callable) -> Callable:
-		application.add_handler(CommandHandler(name, func))
+		application.add_handler(CommandHandler(name, func, filters.UpdateType.MESSAGE))
 		return func
 	return add_it
 

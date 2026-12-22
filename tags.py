@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+from sys import stderr
+from typing import Sequence
+
+from telegram import Bot, ChatMemberMember, ChatMemberRestricted, Message
+from telegram.error import RetryAfter, TelegramError
+from telegram.ext import CallbackContext
+
+import database
+from config import CONFIG
+
+TRUSTED_TAG = 'trusted'
+
+async def sync_tag(
+	bot: Bot,
+	db: database.UserDB,
+	userid: int,
+	replace: Sequence[str | None] = (None, TRUSTED_TAG),
+) -> None:
+	'''
+	Gives a user the trusted tag if they're trusted, and takes it away if they aren't.
+	Admins are skipped, because bots can't change their tags. So are channels, which can't have any.
+
+	:replace: only change the tag if it's one of these. Others were set by hand.
+	Telegram may tell us the tag from before our last change, so the default has both of ours.
+	'''
+	if userid < 0:
+		return
+	chatid = CONFIG['private_chat_id']
+	member = await bot.get_chat_member(chatid, userid)
+	if isinstance(member, (ChatMemberMember, ChatMemberRestricted)) and member.tag in replace:
+		await bot.set_chat_member_tag(chatid, userid, TRUSTED_TAG if db.get_trusted(userid) else None)
+
+async def sync_tag_or_complain(message: Message, db: database.UserDB, userid: int) -> None:
+	try:
+		await sync_tag(message.get_bot(), db, userid)
+	except TelegramError as e:
+		await message.reply_text(f"couldn't change their tag, am I allowed to manage tags? ({e.message})")
+
+async def tag_untagged(context: CallbackContext, db: database.UserDB, userids: Sequence[int]) -> None:
+	for i, userid in enumerate(userids):
+		try:
+			await sync_tag(context.bot, db, userid, replace=(None,))
+		except RetryAfter as e:
+			assert context.job_queue is not None
+			context.job_queue.run_once(lambda c: tag_untagged(c, db, userids[i:]), e.retry_after)
+			return
+		except TelegramError as e:
+			print(f"couldn't tag trusted user {userid}: {e.message}", file=stderr)
