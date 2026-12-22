@@ -3,7 +3,8 @@ import traceback
 from datetime import datetime
 
 from telegram import User, Update
-from telegram.constants import ParseMode
+from telegram.constants import MessageLimit, ParseMode
+from telegram.error import NetworkError
 from telegram.ext import ContextTypes, Application
 
 from common import escape_md
@@ -27,21 +28,6 @@ async def error_handler(chat_id: int, update: object, context: ContextTypes.DEFA
 	else:
 		tb_string = "<no traceback lol get rekt>"
 
-	mommy = User(388037461, "Lisa", False, "Riedler", "RiedleroD")
-	ment = mommy.mention_markdown_v2()
-
-	message = (
-		"Whoops, I shat myself ':3\n"
-		"```traceback\n"
-		f"{escape_md(tb_string)}\n"
-		"```"
-		f"{ment}, {ment}, {ment} please clean up my mess \\>\\.\\<"
-	)
-
-	await context.bot.send_message(
-		chat_id=chat_id, text=message, parse_mode=ParseMode.MARKDOWN_V2
-	)
-
 	update_str = update.to_dict() if isinstance(update, Update) else str(update)
 	with open(LOG_FP, "a+") as f:
 		f.write(f"""
@@ -55,6 +41,19 @@ CHAT CONTEXT
 USER CONTEXT
 {context.user_data}
 """)
+
+	if update is None and context.job is None and isinstance(context.error, NetworkError):
+		return # polling was interrupted, it retries on its own
+
+	mommy = User(388037461, "Lisa", False, "Riedler", "RiedleroD")
+	ment = mommy.mention_markdown_v2()
+	intro = "Whoops, I shat myself ':3\n```traceback\n"
+	outro = f"\n```{ment}, {ment}, {ment} please clean up my mess \\>\\.\\<"
+	tb_end = tb_string[len(intro) + len(outro) - MessageLimit.MAX_TEXT_LENGTH:] # the log has all of it
+
+	await context.bot.send_message(
+		chat_id=chat_id, text=f"{intro}{escape_md(tb_end)}{outro}", parse_mode=ParseMode.MARKDOWN_V2
+	)
 
 def add_error_handler(app: Application, chat_id: int) -> None:
 	app.add_error_handler(lambda u, c: error_handler(chat_id, u, c))
