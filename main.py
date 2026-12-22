@@ -12,7 +12,7 @@ import database
 from config import CONFIG
 from errors import add_error_handler
 from sus import get_sussy_data, sussy_rater
-from decorators import filter_chat, on_command as __on_command, on_message as __on_message
+from decorators import filter_chat, on_command as __on_command, on_message as __on_message, on_reaction as __on_reaction
 from common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
 	check_admin_to_user_action, kick_message, ban_user, Leaderboard, \
 	Bannable, BannableUser, BannableChat, BannableChatWithObj, BannableUserWithObj, BannableUserWithBoth, BannableWithObj
@@ -67,6 +67,8 @@ def on_command(name: str) -> Callable[[Callable], Callable]:
 	return __on_command(application, name)
 def on_message(filters: filters.BaseFilter) -> Callable[[Callable], Callable]:
 	return __on_message(application, filters)
+def on_reaction(chat_id: int) -> Callable[[Callable], Callable]:
+	return __on_reaction(application, chat_id)
 
 
 @on_command("ping")
@@ -153,8 +155,9 @@ async def spamkick(update: Update, context: CallbackContext) -> None:
 
 	db.increment_vkscore(update.message.from_user.id)
 
-	if update.message.reply_to_message is not None:
-		await kick_message(update.message.reply_to_message, context, db, mark_as_spam=True)
+	reply = update.message.reply_to_message
+	if reply is not None and target.id in [author.id for author in common.get_authors(reply)]:
+		await kick_message(reply, context, db, mark_as_spam=True)
 	else:
 		await ban_user(context, update.message.chat.id, bannable=target, del_messages=True)
 
@@ -312,7 +315,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 	is_chat = isinstance(tuser, BannableChat)
 
-	if tuser.id == 777000:
+	if tuser.id == (await context.bot.get_chat(chat.id)).linked_chat_id:
 		if (db.get_trusted(voter.id) or await is_admin(chat, voter)):
 			await update.message.reply_text(
 				"You can't votekick the channel…",
@@ -330,7 +333,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 			f"You can\'t votekick another trusted user \"{escape_md(repr(tuser))}\"",
 			parse_mode=ParseMode.MARKDOWN_V2
 		)
-	elif (not is_chat) and (await is_admin(chat, tuser)):
+	elif tuser.id == chat.id or await is_admin(chat, tuser): # anonymous admins post as the group itself
 		await update.message.reply_text(
 			'You can\'t votekick an admin',
 			parse_mode=ParseMode.MARKDOWN_V2
@@ -355,6 +358,8 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 			if tmsg is not None:
 				await kick_message(tmsg, context, db)
+			else:
+				await ban_user(context, chat.id, tuser)
 
 			# award score to all eligible users
 			for userid in votes:
@@ -460,6 +465,7 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 
 @on_message(filters.ALL)
 @filter_chat(private_chat_id, private_chat_username)
+@on_reaction(private_chat_id) # has to be below filter_chat, which only lets messages through
 async def on_any_message(update: Update, context: CallbackContext) -> None:
 	# remembering users we've come across
 	users_to_search: list[BannableUserWithBoth | BannableChatWithObj] = []
@@ -498,6 +504,9 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 			if tmessage.pinned_message is not None and isinstance(tmessage.pinned_message, Message):
 				add_tmessage(tmessage.pinned_message)
 
+	if update.message_reaction is not None:
+		add_tuser(update.message_reaction.user)
+		add_tchat(update.message_reaction.actor_chat)
 	add_tmessage(update.message)
 	add_tmessage(update.edited_message)
 
@@ -520,5 +529,5 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 
 print("starting polling")
 add_error_handler(application, private_chat_id)
-application.run_polling()
+application.run_polling(allowed_updates=Update.ALL_TYPES, bootstrap_retries=-1)
 print("exiting")
