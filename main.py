@@ -152,6 +152,7 @@ async def spamkick(update: Update, context: CallbackContext) -> None:
 			db.increment_vkscore(voterid)
 
 	db.increment_vkscore(update.message.from_user.id)
+	db.clear_votekicks(target.id)
 
 	if update.message.reply_to_message is not None:
 		await kick_message(update.message.reply_to_message, context, db, mark_as_spam=True)
@@ -359,6 +360,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 			# award score to all eligible users
 			for userid in votes:
 				db.increment_vkscore(userid)
+			db.clear_votekicks(tuser.id)
 		else:
 			db.add_vk_messages(tuser.id, [update.message.message_id, reply.message_id])
 
