@@ -223,7 +223,7 @@ async def get_ments_from_msg(
 	elif len(tusers) > 1:
 		if sendback is not None:
 			await message.reply_text(
-				f'The command /{sendback} only allows targeting ONE user at once. this may change in the future',
+				f'The command /{sendback} only allows targeting ONE user at once\\. this may change in the future',
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 		return None

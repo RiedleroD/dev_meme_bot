@@ -85,9 +85,11 @@ async def susness(update: Update, ctx: CallbackContext) -> None:
 		await tmsg.reply_text('only trusted users can check susness ✋🤨 who are you?')
 		return
 
-	target = await get_reply_target(update.message, sendback=None, allow_ment=True)
+	target = await get_reply_target(update.message, sendback='sus' if ctx.args else None, allow_ment=True)
 	tbannable: Bannable
 	if target is None:
+		if ctx.args: # someone was asked about, but we don't know who
+			return
 		tbannable = BannableUserWithObj.from_user(update.message.from_user)
 	else:
 		tbannable = target[0]
