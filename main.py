@@ -435,7 +435,7 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 			link_hash: bytes = hashdigest(link)
 			link_badness: int = db.check_message_badness(link_hash)
 			if link_badness >= CONFIG['spam_threshhold']:
-				await kick_message(update.message, context, db)
+				await kick_message(update.message, context, db, learn_links=False)
 				break
 			elif len(update.message.new_chat_members) > 0: # join message
 				await common.register_joinmsg(update.message)

@@ -315,7 +315,8 @@ async def kick_message(
 	message: Message,
 	context: CallbackContext,
 	db: database.UserDB,
-	mark_as_spam: bool = False
+	mark_as_spam: bool = False,
+	learn_links: bool = True,
 ) -> None:
 	'''
 	Removes a message, bans the user, and does all the necessary autofiltering stuff
@@ -350,7 +351,7 @@ async def kick_message(
 	# get rid of deleted messages in memory so we can remember more potentially important messages
 	remove_from_recent_messages(*messages_to_delete)
 	try:
-		if message.text is not None and len(message.text) >= CONFIG['spam_minlength']:
+		if learn_links and message.text is not None and len(message.text) >= CONFIG['spam_minlength']:
 			autofiltered = 0
 			message_links: list[str] = get_urls_from_message(message)
 			for link in message_links:
