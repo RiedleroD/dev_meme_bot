@@ -94,7 +94,7 @@ async def susness(update: Update, ctx: CallbackContext) -> None:
 
 	if isinstance(tbannable, BannableUser):
 		tuser = await tbannable.get_obj(ctx.bot)
-		sussy = await get_sussy_data(tuser)
+		sussy = await get_sussy_data(tuser, db)
 		score, reasons = sussy_rater(sussy)
 		susmsg = "sus" if score > 10 else ("not sus" if score < 0 else "somewhat sus")
 		scoremsg = f"{score:+1.0f}"
@@ -114,9 +114,9 @@ async def new_chat_member(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
 	newmembers = []
 	for member in update.message.new_chat_members:
-		sussydata = await get_sussy_data(member)
+		sussydata = await get_sussy_data(member, db)
 		score = sussy_rater(sussydata)[0]
-		if score > CONFIG['sus_threshhold']:
+		if score > CONFIG['sus_threshhold'] and not (db.get_trusted(member.id) or await is_admin(update.message.chat, member)):
 			await ban_user(context, private_chat_id, BannableUserWithObj.from_user(member), True)
 		else:
 			if score > 0:
