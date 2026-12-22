@@ -111,7 +111,7 @@ class BannableUserWithObj(BannableUser):
 		else:
 			return f"BannableUser({self._obj.full_name})"
 
-@dataclass
+@dataclass(repr=False)
 class BannableUserWithBoth(BannableUserWithObj, BannableWithHandle):
 	__slots__ = ()
 
