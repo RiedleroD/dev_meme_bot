@@ -176,6 +176,7 @@ class UserDB:
 			return [row[0] for row in c.fetchall()]
 
 	def increment_vkscore(self, userid: int):
+		self.ensure_user(userid)
 		curscore = self.get_vkscore(userid)
 		with self.mutex:
 			c = self.db.execute('''UPDATE users SET vkscore = ? WHERE userid = ?''', (curscore + 1, userid))
