@@ -81,7 +81,9 @@ async def susness(update: Update, ctx: CallbackContext) -> None:
 	assert update.message.from_user is not None
 	tmsg = update.message
 
-	if not (db.get_trusted(update.message.from_user.id) or await is_admin(update.message.chat, update.message.from_user)):
+	if not db.get_trusted(update.message.from_user.id) and not (
+		update.message.chat_id == private_chat_id and await is_admin(update.message.chat, update.message.from_user)
+	):
 		await tmsg.reply_text('only trusted users can check susness ✋🤨 who are you?')
 		return
 
