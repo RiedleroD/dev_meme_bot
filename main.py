@@ -312,7 +312,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 	is_chat = isinstance(tuser, BannableChat)
 
-	if tuser.id == 777000:
+	if tuser.id == (await context.bot.get_chat(chat.id)).linked_chat_id:
 		if (db.get_trusted(voter.id) or await is_admin(chat, voter)):
 			await update.message.reply_text(
 				"You can't votekick the channel…",
@@ -330,7 +330,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 			f"You can\'t votekick another trusted user \"{escape_md(repr(tuser))}\"",
 			parse_mode=ParseMode.MARKDOWN_V2
 		)
-	elif (not is_chat) and (await is_admin(chat, tuser)):
+	elif tuser.id == chat.id or await is_admin(chat, tuser): # anonymous admins post as the group itself
 		await update.message.reply_text(
 			'You can\'t votekick an admin',
 			parse_mode=ParseMode.MARKDOWN_V2
@@ -355,6 +355,8 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 			if tmsg is not None:
 				await kick_message(tmsg, context, db)
+			else:
+				await ban_user(context, chat.id, tuser)
 
 			# award score to all eligible users
 			for userid in votes:
