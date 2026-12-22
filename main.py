@@ -106,6 +106,22 @@ User {tuser.mention_markdown_v2()} is {escape_md(susmsg)} \\({escape_md(scoremsg
 		await tmsg.reply_text("not a real user, can't measure susness")
 
 
+RULES_LINK = '[rules](https://t\\.me/dev\\_meme/3667)'
+
+@on_command("rules")
+@filter_chat(private_chat_id, private_chat_username)
+async def rules(update: Update, _context: CallbackContext) -> None:
+	assert update.message is not None
+	target = update.message.reply_to_message
+	# in comment sections, reply_to_message is the channel post even if nobody replied to it
+	if target is None or target.is_automatic_forward:
+		target = update.message
+	await target.reply_text(
+		f'Here are the {RULES_LINK}',
+		parse_mode=ParseMode.MARKDOWN_V2,
+		allow_sending_without_reply=True
+	)
+
 @on_message(filters.StatusUpdate.NEW_CHAT_MEMBERS)
 @filter_chat(private_chat_id, private_chat_username)
 async def new_chat_member(update: Update, context: CallbackContext) -> None:
@@ -131,7 +147,7 @@ Welcome to this chat\\! Please read the rules\\.
 Добро пожаловать в чат\\! Прочти правила, пожалуйста\\.
 このチャットへようこそ！ ルールをお読みください。
 
-[rules](https://t\\.me/dev\\_meme/3667)""",
+{RULES_LINK}""",
 			parse_mode=ParseMode.MARKDOWN_V2
 		)
 	else:
