@@ -379,6 +379,7 @@ async def kick_message(
 				plural = 's' if autofiltered >= 2 else ''
 				await context.bot.send_message(message.chat.id, f"cleared {autofiltered} additional spam message{plural}")
 	finally:
+		remove_from_recent_messages(*messages_to_delete)
 		for userid in users_to_ban:
 			await ban_user(context, message.chat.id, BannableUser(userid, None, None))
 		for chatid in chats_to_ban:
