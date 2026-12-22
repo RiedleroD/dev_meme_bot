@@ -19,6 +19,8 @@ replace relevant paths and the user in `riedlersdevbot.rcservice` and drop the f
 
 ## commands:
 
+The bot sends its command list to Telegram on every start, so nothing has to be set in BotFather. Admin commands are only suggested to admins. To change a description, edit the `@on_command` line in `main.py`.
+
 - `{user_joins}` - greets them
 - `/ping` - check latency
 - `/warns` - check your warns or warns of a person you replied to
