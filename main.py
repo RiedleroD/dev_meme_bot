@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel
 from telegram.constants import ParseMode
-from telegram.ext import Application, CallbackContext, filters
+from telegram.ext import Application, CallbackContext, MessageHandler, filters
 from telegram.error import TelegramError
 
 import database
@@ -517,6 +517,9 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 			common.recent_message_users.append(search_bannable)
 
 		common.trunc_msgmem(common.recent_message_users)
+
+# only one handler per group runs, so commands need their own group to get here
+application.add_handler(MessageHandler(filters.Chat(private_chat_id) & filters.COMMAND, on_any_message), group=-1)
 
 print("starting polling")
 add_error_handler(application, private_chat_id)
