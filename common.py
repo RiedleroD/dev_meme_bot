@@ -428,7 +428,7 @@ def get_urls_from_message(message: Message) -> list[str]:
 			urls.append(user_link)
 
 	normalized_urls = [normalize_url(url) for url in urls if url]
-	return normalized_urls
+	return list(dict.fromkeys(normalized_urls))
 
 def normalize_url(url: str) -> str:
 	if not url:
