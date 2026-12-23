@@ -22,7 +22,7 @@ class SussyData:
 	badlinkInBio: bool # whether there's a banned link in the bio
 
 
-type sussytuplist = list[tuple[str, float]] # [(reason, score)]
+type sussytuplist = list[tuple[str, int]] # [(reason, score)]
 
 async def get_bio(u: User) -> str | None:
 	try:
