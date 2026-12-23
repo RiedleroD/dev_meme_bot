@@ -116,7 +116,7 @@ async def new_chat_member(update: Update, context: CallbackContext) -> None:
 	for member in update.message.new_chat_members:
 		sussydata = await get_sussy_data(member, db)
 		score = sussy_rater(sussydata)[0]
-		if score > CONFIG['sus_threshhold'] and not (db.get_trusted(member.id) or await is_admin(update.message.chat, member)):
+		if score > CONFIG['sus_threshhold']:
 			await ban_user(context, private_chat_id, BannableUserWithObj.from_user(member), True)
 		else:
 			if score > 0:
