@@ -301,9 +301,8 @@ async def check_admin_to_user_action(
 	target = await get_reply_target(message, command, True)
 	if target is None:
 		return None
-	tuser, tmsg = target
-	if (not usable_on_bots) and (await tuser.get_obj(message.get_bot())).is_bot \
-		and (tmsg is None or tmsg.sender_chat is None):
+	tuser, _ = target
+	if (not usable_on_bots) and (await tuser.with_obj(message.get_bot())).is_bot:
 		await message.reply_text(f'/{command} isn\'t usable on bots', parse_mode=ParseMode.MARKDOWN_V2)
 		return None
 	return tuser
