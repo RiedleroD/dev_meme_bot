@@ -392,12 +392,13 @@ async def kick_message(
 					for message_id, recent_link_hash, bannable in recent_message_links:
 						if recent_link_hash == link_hash:
 							link_badness += 1
+							if message_id not in messages_to_delete:
+								autofiltered += 1
 							messages_to_delete.add(message_id)
 							if isinstance(bannable, BannableChat):
 								chats_to_ban.add(bannable.id)
 							else:
 								users_to_ban.add(bannable.id)
-							autofiltered += 1
 
 				db.set_message_badness(link_hash, link_badness)
 			if autofiltered > 0:
