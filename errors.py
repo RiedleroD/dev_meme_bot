@@ -49,7 +49,11 @@ USER CONTEXT
 	ment = mommy.mention_markdown_v2()
 	intro = "Whoops, I shat myself ':3\n```traceback\n"
 	outro = f"\n```{ment}, {ment}, {ment} please clean up my mess \\>\\.\\<"
-	tb_end = tb_string[len(intro) + len(outro) - MessageLimit.MAX_TEXT_LENGTH:] # the log has all of it
+	tb_max_length = MessageLimit.MAX_TEXT_LENGTH - (len(intro) + len(outro))
+	if len(tb_string) > tb_max_length:
+		tb_end = "…" + tb_string[1 - tb_max_length:] # the log has all of it
+	else:
+		tb_end = tb_string
 
 	await context.bot.send_message(
 		chat_id=chat_id, text=f"{intro}{escape_md(tb_end)}{outro}", parse_mode=ParseMode.MARKDOWN_V2
