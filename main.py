@@ -430,7 +430,7 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 	await on_any_message(update, context)
 	if update.message is not None and update.message.text is not None:
 		assert update.message.from_user is not None
-		message_links: list[str] = get_urls_from_message(update.message)
+		message_links: set[str] = get_urls_from_message(update.message)
 		for link in message_links:
 			link_hash: bytes = hashdigest(link)
 			link_badness: int = db.check_message_badness(link_hash)
