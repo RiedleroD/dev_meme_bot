@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import re
 from sys import stderr
 from typing import Literal, overload, Optional, Sequence, Self
 from hashlib import md5
@@ -431,6 +430,47 @@ def get_urls_from_message(message: Message) -> list[str]:
 	normalized_urls = [normalize_url(url) for url in urls if url]
 	return normalized_urls
 
+def get_urls_from_text(text: str) -> list[str]:
+	'''
+	Like get_urls_from_message, but for text that comes without entities
+	'''
+	urls = []
+	for word in text.split():
+		if word.startswith(('https://', 'http://')):
+			urls.append(word)
+		elif word.startswith('@'):
+			maybeuser = word[1:].lower()
+			for char in maybeuser:
+				if not char.isascii():
+					break
+
+				if '0' <= char <= '9':
+					pass # numeric, fine
+				elif 'a' <= char <= 'z':
+					pass # alphabetic, fine
+				elif char == '_':
+					pass # underscore is also allowed
+				else:
+					# anything else is not allowed according to telegram
+					# SEE: https://telegram.org/faq#q-what-can-i-use-as-my-username
+					break
+			else:
+				urls.append(f"https://t.me/{maybeuser}")
+		else:
+			maybeurl = urlparse(word)
+			domainparts = maybeurl.netloc.split('.')
+			if len(domainparts[0]) < 2:
+				continue # TLD too short to be real
+			if not domainparts[0].isalpha():
+				continue # TLD not alphabetic, hence not real
+			for part in domainparts:
+				if len(part) == 0:
+					break
+			else:
+				# did not break, probably a URL
+				urls.append(word)
+	return [normalize_url(url) for url in urls]
+
 def normalize_url(url: str) -> str:
 	if not url:
 		return url
@@ -445,14 +485,6 @@ def get_entity_string(message_text: str, entity: MessageEntity) -> str:
 	start_byte = entity.offset * 2
 	end_byte = start_byte + entity.length * 2
 	return utf_16_message_bytes[start_byte:end_byte].decode('utf-16-le')
-
-def get_urls_from_text(text: str) -> list[str]:
-	'''
-	Like get_urls_from_message, but for text that comes without entities
-	'''
-	links = [link.rstrip('.:?') for link in re.findall(r'(?<![\w@/.-])(?:\w+://)?[\w-]+\.[\w@:/.?=&%#+~-]+', text)]
-	mentions = [f"https://t.me/{username}" for username in re.findall(r'\B@(\w+)', text)]
-	return [normalize_url(url) for url in links + mentions]
 
 class LBUser:
 	__slot__ = ('score', 'rank', 'userid')
