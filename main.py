@@ -500,19 +500,14 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 	add_tmessage(update.edited_message)
 
 	for search_bannable in users_to_search:
-		found = False
 		for i, bannable in enumerate(common.recent_message_users):
 			if bannable.handle == search_bannable.handle:
-				found = True
-				if search_bannable.id == bannable.id:
-					break # no problemo. already in memory
-				else:
-					# uh oh! it's someone else now. wtf? replace entry
-					common.recent_message_users[i] = search_bannable
-					break
-		if not found:
+				del common.recent_message_users[i]
+				break
+		else:
 			print(f"saw new user: {search_bannable.id} => {search_bannable.handle}")
-			common.recent_message_users.append(search_bannable)
+		# the list is truncated from the front, so whoever was seen last goes to the end
+		common.recent_message_users.append(search_bannable)
 
 		common.trunc_msgmem(common.recent_message_users)
 
