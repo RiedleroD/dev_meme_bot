@@ -352,7 +352,7 @@ async def kick_message(
 	try:
 		if message.text is not None and len(message.text) >= CONFIG['spam_minlength']:
 			autofiltered = 0
-			message_links: list[str] = get_urls_from_message(message)
+			message_links: set[str] = get_urls_from_message(message)
 			for link in message_links:
 				link_hash = hashdigest(link)
 				link_badness = db.check_message_badness(link_hash)
@@ -411,10 +411,10 @@ async def ban_user(
 			file=stderr
 		)
 
-def get_urls_from_message(message: Message) -> list[str]:
+def get_urls_from_message(message: Message) -> set[str]:
 	urls: list[str] = []
 	if not message.entities or not message.text:
-		return urls
+		return set()
 	for entity in message.entities:
 		if entity.type == MessageEntity.URL:
 			urls.append(get_entity_string(message.text, entity))
@@ -428,7 +428,7 @@ def get_urls_from_message(message: Message) -> list[str]:
 			user_link = f"https://t.me/{username}"
 			urls.append(user_link)
 
-	normalized_urls = [normalize_url(url) for url in urls if url]
+	normalized_urls = set(normalize_url(url) for url in urls if url)
 	return normalized_urls
 
 def normalize_url(url: str) -> str:
