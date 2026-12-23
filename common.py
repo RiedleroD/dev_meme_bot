@@ -49,6 +49,11 @@ class BannableChat(Bannable):
 			self._obj = await bot.get_chat(self.id)
 		return self._obj
 
+	async def get_full_obj(self, bot: Bot) -> ChatFullInfo:
+		if self._obj is None or not isinstance(self._obj, ChatFullInfo):
+			self._obj = await bot.get_chat(self.id)
+		return self._obj
+
 	async def with_obj(self, bot: Bot) -> 'BannableChatWithObj':
 		return BannableChatWithObj.from_chat(await self.get_obj(bot))
 
@@ -232,6 +237,19 @@ async def get_ments_from_msg(
 	else:
 		return None
 
+async def assert_not_targeting_linked_channel(message: Message, target: Bannable, sendback: str | None) -> bool:
+	if isinstance(target, BannableChat):
+		fullchatinfo = await target.get_full_obj(message.get_bot())
+		if fullchatinfo.linked_chat_id == message.chat.id:
+			if sendback is not None:
+				await message.reply_text(
+					f"Commands \\(like /{sendback}\\) cannot be used on the linked channel",
+					parse_mode=ParseMode.MARKDOWN_V2,
+				)
+			return False
+
+	return True
+
 @overload
 async def get_reply_target(
 	message: Message,
@@ -260,19 +278,24 @@ async def get_reply_target(
 	:allow_ment: whether to allow looking through user mentions to find a target user. only allows one target for now
 	'''
 	if message.reply_to_message is not None:
-		if message.reply_to_message.from_user is None:
+		if message.reply_to_message.forum_topic_created or message.reply_to_message.is_automatic_forward:
+			# ignore if target is autofw post by a linked channel or a forum topic
+			pass
+		elif message.reply_to_message.from_user is None:
 			await message.reply_text("somehow we couldn't get the user of the replied message…")
 			return None
 		else:
 			if message.reply_to_message.sender_chat is not None:
-				return (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
+				target = (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
+
+				return target if await assert_not_targeting_linked_channel(message, target[0], sendback) else None
 			else:
 				return (BannableUserWithObj.from_user(message.reply_to_message.from_user), message.reply_to_message)
-	elif allow_ment:
+	if allow_ment:
 		# if the message isn't a reply, try finding mentions in the message
 		tuser = await get_ments_from_msg(message, False, sendback)
 		if tuser is not None:
-			return (tuser, None)
+			return (tuser, None) if await assert_not_targeting_linked_channel(message, tuser, sendback) else None
 
 	if sendback is not None:
 		desc = 'reply to a message' if not allow_ment else 'reply to a message or tag a user'
