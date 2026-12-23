@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
+from sys import stderr
 from dataclasses import dataclass
 
 from telegram import User
+from telegram.error import TelegramError
+
+import database
+from common import get_urls_from_text, hashdigest
+from config import CONFIG
 
 @dataclass
 class SussyData:
@@ -12,12 +18,23 @@ class SussyData:
 	lastname: str | None
 	username: str | None
 	premium: bool
+	linkInBio: bool
+	badlinkInBio: bool # whether there's a banned link in the bio
 
 
-type sussytuplist = list[tuple[str, float]] # [(reason, score)]
+type sussytuplist = list[tuple[str, int]] # [(reason, score)]
 
-async def get_sussy_data(u: User) -> SussyData:
+async def get_bio(u: User) -> str | None:
+	try:
+		return (await u.get_bot().get_chat(u.id)).bio
+	except TelegramError as e:
+		print(f"couldn't get bio of user {u.id}: {e.message}", file=stderr)
+		return None
+
+async def get_sussy_data(u: User, db: database.UserDB) -> SussyData:
 	pfps = await u.get_profile_photos(limit=10)
+	bio = await get_bio(u)
+	bio_links = get_urls_from_text(bio) if bio is not None else []
 
 	return SussyData(
 		pfps.total_count,
@@ -26,6 +43,8 @@ async def get_sussy_data(u: User) -> SussyData:
 		u.last_name,
 		u.username,
 		u.is_premium or False,
+		len(bio_links) > 0,
+		any(db.check_message_badness(hashdigest(link)) >= CONFIG['spam_threshhold'] for link in bio_links),
 	)
 
 def sussy_rater(sb: SussyData) -> tuple[int, sussytuplist]:
@@ -64,6 +83,10 @@ def sussy_rater(sb: SussyData) -> tuple[int, sussytuplist]:
 	elif sb.username is None:
 		sussy.append(("no username", 5))
 	sussy.append(("premium", -1 if sb.premium else 1))
+	if sb.linkInBio:
+		sussy.append(("link in bio", 2))
+	if sb.badlinkInBio:
+		sussy.append(("banned link in bio", 50))
 
 	# NOTE: minimum possible should be:
 	# - 1 has pfp
@@ -81,7 +104,10 @@ def sussy_rater(sb: SussyData) -> tuple[int, sussytuplist]:
 	# + 2 fully alpha fnln
 	# + 2 fully alpha username
 	# + 1 premium
-	# +17
+	# + 2 link in bio
+	# +50 banned link in bio
+	# +69
+	# ( +19 without surefire )
 
 	# NOTE: mine would be:
 	# - 1 has pfp
