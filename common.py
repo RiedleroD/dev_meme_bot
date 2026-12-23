@@ -172,11 +172,14 @@ def get_mention(user: User | BannableWithObj) -> str:
 def hashdigest(text: str) -> bytes:
 	return md5(text.encode('utf-8')).digest()
 
-async def is_admin(chat: Chat, user: Bannable | User) -> bool:
+async def is_admin(chat: Chat, target: Bannable | User) -> bool:
 	# might wanna cache admins
-	if isinstance(user, BannableUser) or isinstance(user, User):
-		member = await chat.get_member(user.id)
+	if isinstance(target, BannableUser) or isinstance(target, User):
+		member = await chat.get_member(target.id)
 		return member.status in ('creator', 'administrator')
+	if isinstance(target, BannableChat):
+		if target.id == chat.id:
+			return True # anonymous admin post as group
 
 	return False
 
