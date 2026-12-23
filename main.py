@@ -520,5 +520,5 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 
 print("starting polling")
 add_error_handler(application, private_chat_id)
-application.run_polling()
+application.run_polling(allowed_updates=Update.ALL_TYPES, bootstrap_retries=-1)
 print("exiting")
