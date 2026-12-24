@@ -371,6 +371,9 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 	reply = await update.message.reply_text("loading leaderboard…", disable_notification=True)
 
 	lb = Leaderboard(db)
+	if len(lb.scores) == 0:
+		await reply.edit_text("no scores yet")
+		return
 	scoredigits = floor(log10(lb.scores[0])) + 1
 
 	lines = []
