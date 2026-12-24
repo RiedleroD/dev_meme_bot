@@ -374,6 +374,12 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 		db.add_votekick(voter.id, tuser.id)
 		votes = db.get_votekicks(tuser.id)
 		votec = len(votes)
+
+		# award score to all eligible users, but only once per ban
+		if votec >= votes_required and not had_enough_votes:
+			for userid in votes:
+				db.increment_vkscore(userid)
+
 		appendix = "\nthat constitutes a ban\\!" if votec >= votes_required else ""
 		pronoun = 'Channel' if is_chat else 'User'
 		reply = await update.message.reply_text(
@@ -389,11 +395,6 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 				await kick_message(tmsg, context, db)
 			else:
 				await ban_user(context, chat.id, tuser)
-
-			# award score to all eligible users, but only once per ban
-			if not had_enough_votes:
-				for userid in votes:
-					db.increment_vkscore(userid)
 		else:
 			db.add_vk_messages(tuser.id, [update.message.message_id, reply.message_id])
 
