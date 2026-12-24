@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
+from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from dataclasses import dataclass
+from hashlib import md5
 from sys import stderr
 from typing import Literal, overload, Self
-from collections.abc import Sequence
-from hashlib import md5
 from urllib.parse import urlparse, urlunparse
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
+import contextlib
 
 from telegram import Chat, ChatFullInfo, User, Message, Bot, MessageEntity
 from telegram.constants import ParseMode
-from telegram.helpers import escape_markdown
-from telegram.ext import CallbackContext
 from telegram.error import TelegramError
+from telegram.ext import CallbackContext
+from telegram.helpers import escape_markdown
 
 from . import database
 from .config import CONFIG
+
 
 recent_message_links: list[tuple[int, bytes, 'Bannable']] = [] # message_id, link_hash, user
 recent_message_users: list['BannableWithHandle'] = []
@@ -474,6 +476,12 @@ def get_urls_from_text(text: str) -> list[str]:
 	'''
 	urls = []
 	for word in text.split():
+		# preprocessing common non-whitespace deliminators away…
+		if word[-1] in ',.':
+			word = word[:-1]
+		if word[0] == '(' and word[-1] == ')':
+			word = word[1:-1]
+
 		if word.startswith(('https://', 'http://')):
 			urls.append(word)
 		elif word.startswith('@'):
@@ -495,8 +503,13 @@ def get_urls_from_text(text: str) -> list[str]:
 			else:
 				urls.append(f"https://t.me/{maybeuser}")
 		else:
-			maybeurl = urlparse(word)
+			try:
+				maybeurl = urlparse('//'+word)
+			except ValueError:
+				continue
 			domainparts = maybeurl.netloc.split('.')
+			if len(domainparts) < 2:
+				continue # bare TLD
 			if len(domainparts[0]) < 2:
 				continue # TLD too short to be real
 			if not domainparts[0].isalpha():
@@ -504,10 +517,19 @@ def get_urls_from_text(text: str) -> list[str]:
 			for part in domainparts:
 				if len(part) == 0:
 					break
+				if not part.isalnum():
+					break
 			else:
 				# did not break, probably a URL
 				urls.append(word)
-	return [normalize_url(url) for url in urls]
+
+	final_urls = []
+
+	for url in urls:
+		with contextlib.suppress(ValueError):
+			final_urls.append(normalize_url(url))
+
+	return final_urls
 
 def normalize_url(url: str) -> str:
 	if not url:
