@@ -3,9 +3,9 @@ from math import floor, log10
 from datetime import datetime
 from collections.abc import Callable
 
-from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel, ChatMember
+from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel
 from telegram.constants import ParseMode
-from telegram.ext import Application, CallbackContext, ChatMemberHandler, filters
+from telegram.ext import Application, CallbackContext, filters
 from telegram.error import TelegramError
 
 import database
@@ -505,13 +505,16 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 
 		common.trunc_msgmem(common.recent_message_users)
 
-async def on_unban(update: Update, _context: CallbackContext) -> None:
+from telegram import ChatMember
+from telegram.ext import ChatMemberHandler
+async def on_member_update(update: Update, _context: CallbackContext) -> None:
 	assert update.chat_member is not None
 	member = update.chat_member.new_chat_member
+	# check if got unbanned - clear votekicks if so
 	if update.chat_member.old_chat_member.status == ChatMember.BANNED and member.status != ChatMember.BANNED:
 		db.clear_votekicks(member.user.id)
 
-application.add_handler(ChatMemberHandler(on_unban, ChatMemberHandler.CHAT_MEMBER, chat_id=private_chat_id))
+application.add_handler(ChatMemberHandler(on_member_update, ChatMemberHandler.CHAT_MEMBER, chat_id=private_chat_id))
 
 print("starting polling")
 add_error_handler(application, private_chat_id)
