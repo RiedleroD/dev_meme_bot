@@ -1,5 +1,6 @@
 import sqlite3
 from threading import RLock
+from os.path import exists
 
 DB_SCHEME_VERSION = 4
 
@@ -13,6 +14,8 @@ class UserDB:
 		self.open(db_path)
 
 	def open(self, db_path: str) -> None:
+		if not exists(db_path):
+			print("creating new DB…")
 		self.db = sqlite3.connect(db_path, check_same_thread=False)
 		self.db.execute('''CREATE TABLE IF NOT EXISTS users(
 							userid INTEGER PRIMARY KEY UNIQUE,
