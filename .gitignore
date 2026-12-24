@@ -1,3 +1,4 @@
 *.json
 *.db
 __pycache__
+.coverage
