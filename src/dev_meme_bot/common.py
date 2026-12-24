@@ -450,6 +450,23 @@ async def ban_user(
 			file=stderr,
 		)
 
+def is_valid_tg_username(maybeuser: str) -> bool:
+	for char in maybeuser:
+		if not char.isascii():
+			return False
+
+		if '0' <= char <= '9':
+			pass # numeric, fine
+		elif 'a' <= char <= 'z' or 'A' <= char <= 'Z':
+			pass # alphabetic, fine
+		elif char == '_':
+			pass # underscore is also allowed
+		else:
+			# anything else is not allowed according to telegram
+			# SEE: https://telegram.org/faq#q-what-can-i-use-as-my-username
+			return False
+	return True
+
 def get_urls_from_message(message: Message) -> set[str]:
 	urls: list[str] = []
 	if not message.entities or not message.text:
@@ -486,21 +503,8 @@ def get_urls_from_text(text: str) -> list[str]:
 			urls.append(word)
 		elif word.startswith('@'):
 			maybeuser = word[1:].lower()
-			for char in maybeuser:
-				if not char.isascii():
-					break
 
-				if '0' <= char <= '9':
-					pass # numeric, fine
-				elif 'a' <= char <= 'z':
-					pass # alphabetic, fine
-				elif char == '_':
-					pass # underscore is also allowed
-				else:
-					# anything else is not allowed according to telegram
-					# SEE: https://telegram.org/faq#q-what-can-i-use-as-my-username
-					break
-			else:
+			if is_valid_tg_username(maybeuser):
 				urls.append(f"https://t.me/{maybeuser}")
 		else:
 			try:
@@ -543,10 +547,16 @@ def normalize_url(url: str) -> str:
 	if parsed.scheme == '' or parsed.scheme == "http":
 		parsed = parsed._replace(scheme='https')
 	parsed = parsed._replace(netloc=parsed.netloc.lower())
-	if parsed.path.endswith('/'): # remove trailing slash
+	# remove trailing slash
+	if parsed.path.endswith('/'):
 		parsed = parsed._replace(path=parsed.path[:-1])
-	if parsed.netloc == 't.me' and '/' not in parsed.path[1:]: # usernames are case-insensitive
-		parsed = parsed._replace(path=parsed.path.lower())
+	# telegram usernames are case-insensitive
+	if parsed.netloc == 't.me' and len(parsed.path) >= 2 and parsed.path[0] == '/':
+		splitpath = parsed.path.split('/', 2)
+		if is_valid_tg_username(splitpath[1]):
+			splitpath[1] = splitpath[1].lower()
+			parsed = parsed._replace(path="/".join(splitpath))
+
 	return urlunparse(parsed)
 
 def get_entity_string(message_text: str, entity: MessageEntity) -> str:
