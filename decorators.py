@@ -4,8 +4,7 @@ from collections.abc import Callable
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.error import TelegramError
-from telegram.ext import CallbackContext, Application, CommandHandler, MessageHandler, filters
-from telegram.ext import MessageReactionHandler
+from telegram.ext import CallbackContext, Application, CommandHandler, MessageHandler, MessageReactionHandler, filters
 
 from common import escape_md
 
