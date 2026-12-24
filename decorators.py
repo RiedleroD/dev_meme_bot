@@ -40,8 +40,8 @@ def on_command(application: Application, name: str) -> Callable[[Callable], Call
 		return func
 	return add_it
 
-def on_message(application: Application, filters: filters.BaseFilter) -> Callable[[Callable], Callable]:
+def on_message(application: Application, filters: filters.BaseFilter, group: int) -> Callable[[Callable], Callable]:
 	def add_it(func: Callable) -> Callable:
-		application.add_handler(MessageHandler(filters, func))
+		application.add_handler(MessageHandler(filters, func), group)
 		return func
 	return add_it
