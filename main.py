@@ -65,8 +65,8 @@ if CONFIG['autodelete_every_seconds'] is not None:
 
 def on_command(name: str) -> Callable[[Callable], Callable]:
 	return __on_command(application, name)
-def on_message(filters: filters.BaseFilter) -> Callable[[Callable], Callable]:
-	return __on_message(application, filters)
+def on_message(filters: filters.BaseFilter, group: int = 0) -> Callable[[Callable], Callable]:
+	return __on_message(application, filters, group)
 
 
 @on_command("ping")
@@ -109,7 +109,6 @@ User {get_mention(tuser)} is {escape_md(susmsg)} \\({escape_md(scoremsg)} susnes
 @on_message(filters.StatusUpdate.NEW_CHAT_MEMBERS)
 @filter_chat(private_chat_id, private_chat_username)
 async def new_chat_member(update: Update, context: CallbackContext) -> None:
-	await on_any_message(update, context)
 	await on_text_message(update, context)
 	assert update.message is not None
 	newmembers = []
@@ -423,7 +422,6 @@ async def myrank(update: Update, context: CallbackContext) -> None:
 @on_message(filters.TEXT)
 @filter_chat(private_chat_id, private_chat_username)
 async def on_text_message(update: Update, context: CallbackContext) -> None:
-	await on_any_message(update, context)
 	if update.message is not None and update.message.text is not None:
 		assert update.message.from_user is not None
 		message_links: set[str] = get_urls_from_message(update.message)
@@ -454,8 +452,8 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 			common.trunc_msgmem(common.recent_message_links)
 
 
-@on_message(filters.ALL)
-@filter_chat(private_chat_id, private_chat_username)
+# only one handler per group runs, so this needs its own to see every message
+@on_message(filters.Chat(private_chat_id), group=-1)
 async def on_any_message(update: Update, context: CallbackContext) -> None:
 	# remembering users we've come across
 	users_to_search: list[BannableUserWithBoth | BannableChatWithObj] = []
