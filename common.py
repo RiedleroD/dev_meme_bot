@@ -108,7 +108,7 @@ class BannableUserWithObj(BannableUser):
 
 	@property
 	def full_name(self) -> str:
-		return self._obj.full_name
+		return self._obj.full_name or f"Deleted User {self.id}"
 
 	def __repr__(self) -> str:
 		if self.handle is not None:
@@ -159,15 +159,14 @@ def escape_md(txt: str) -> str:
 	return escape_markdown(txt, 2)
 
 def get_mention(user: User | BannableWithObj) -> str:
-	if isinstance(user, Bannable):
-		if isinstance(user, BannableUser):
-			return user._obj.mention_markdown_v2()
-		elif isinstance(user, BannableChat):
-			return user._obj.mention_markdown_v2()
-		else:
-			raise NotImplementedError("unreachable")
-	else:
-		return user.mention_markdown_v2()
+	obj = user._obj if isinstance(user, Bannable) else user
+
+	if isinstance(obj, User):
+		# deleted accounts have no name
+		return obj.mention_markdown_v2(obj.full_name or f"Deleted User {obj.id}")
+	if obj.username is None: # can't be linked
+		return escape_md(obj.effective_name or f"Deleted Channel {obj.id}")
+	return obj.mention_markdown_v2()
 
 def hashdigest(text: str) -> bytes:
 	return md5(text.encode('utf-8')).digest()

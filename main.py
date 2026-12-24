@@ -100,7 +100,7 @@ async def susness(update: Update, ctx: CallbackContext) -> None:
 		scoremsg = f"{score:+1.0f}"
 		reasonmsg = "\n".join(f"{partscore:+1.0f}: {reason}" for reason, partscore in reasons)
 		await tmsg.reply_markdown_v2(f"""\
-User {tuser.mention_markdown_v2()} is {escape_md(susmsg)} \\({escape_md(scoremsg)} susness\\)
+User {get_mention(tuser)} is {escape_md(susmsg)} \\({escape_md(scoremsg)} susness\\)
 {escape_md(reasonmsg)}""")
 	else:
 		await tmsg.reply_text("not a real user, can't measure susness")
@@ -381,7 +381,7 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 			break
 
 		try:
-			usermention = (await context.bot.get_chat_member(update.message.chat_id, user.userid)).user.mention_markdown_v2()
+			usermention = get_mention((await context.bot.get_chat_member(update.message.chat_id, user.userid)).user)
 		except TelegramError:
 			# couldn't find user… weird.
 			usermention = f"user `{user.userid}` \\(not found\\)"
