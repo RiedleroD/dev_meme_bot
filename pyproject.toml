@@ -7,7 +7,7 @@ name = "dev-meme-bot"
 dynamic = ["version"]
 description = 'Telegram bot for moderating the "devs with memes" telegram channel'
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = "MIT" # TODO: not finalized. see https://t.me/devs_chat/225900
 keywords = []
 authors = [
@@ -41,6 +41,15 @@ Source = "https://github.com/RiedleroD/dev_meme_bot"
 
 [tool.hatch.version]
 path = "src/dev_meme_bot/__about__.py"
+
+[tool.hatch.envs.lsp]
+dependencies = [
+	"python-lsp-server[rope]>=1.0.0",
+	"pylsp-mypy",
+	"pylsp-rope",
+]
+[tool.hatch.envs.lsp.scripts]
+serve = "pylsp --check-parent-process"
 
 [tool.hatch.envs.hatch-check-types]
 dependencies = [
