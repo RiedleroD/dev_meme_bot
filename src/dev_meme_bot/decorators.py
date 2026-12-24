@@ -4,7 +4,7 @@ from collections.abc import Callable
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.error import TelegramError
-from telegram.ext import CallbackContext, Application, CommandHandler, MessageHandler, filters
+from telegram.ext import CallbackContext, Application, CommandHandler, MessageHandler, MessageReactionHandler, filters
 
 from .common import escape_md
 
@@ -43,5 +43,11 @@ def on_command(application: Application, name: str) -> Callable[[Callable], Call
 def on_message(application: Application, filters: filters.BaseFilter, group: int) -> Callable[[Callable], Callable]:
 	def add_it(func: Callable) -> Callable:
 		application.add_handler(MessageHandler(filters, func), group)
+		return func
+	return add_it
+
+def on_reaction(application: Application, chat_id: int) -> Callable[[Callable], Callable]:
+	def add_it(func: Callable) -> Callable:
+		application.add_handler(MessageReactionHandler(func, chat_id))
 		return func
 	return add_it
