@@ -5,7 +5,7 @@ from datetime import datetime
 from collections.abc import Callable
 
 from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel, \
-	BotCommand, BotCommandScope, BotCommandScopeDefault, BotCommandScopeChat, BotCommandScopeChatAdministrators
+	BotCommandScope, BotCommandScopeDefault, BotCommandScopeChat, BotCommandScopeChatAdministrators
 from telegram.constants import ParseMode
 from telegram.ext import Application, CallbackContext, filters
 from telegram.error import TelegramError
@@ -30,10 +30,10 @@ print("initializing commands")
 EVERYWHERE = BotCommandScopeDefault()
 MAIN_CHAT = BotCommandScopeChat(private_chat_id)
 MAIN_CHAT_ADMINS = BotCommandScopeChatAdministrators(private_chat_id)
-menu: dict[BotCommandScope, list[BotCommand]] = {EVERYWHERE: [], MAIN_CHAT: [], MAIN_CHAT_ADMINS: []}
+menu: dict[BotCommandScope, list[tuple[str, str]]] = {EVERYWHERE: [], MAIN_CHAT: [], MAIN_CHAT_ADMINS: []}
 
 async def set_commands(app: Application) -> None:
-	commands: list[BotCommand] = []
+	commands: list[tuple[str, str]] = []
 	for scope, scope_commands in menu.items():
 		# telegram only shows the list of the narrowest scope, so it has to include the commands of the wider ones
 		commands = scope_commands + commands
@@ -87,13 +87,13 @@ def on_command(name: str, description: str | None = None, scope: BotCommandScope
 	scope: where the command is shown
 	'''
 	if description is not None:
-		menu[scope].append(BotCommand(name, description))
+		menu[scope].append((name, description))
 	return __on_command(application, name)
 def on_message(filters: filters.BaseFilter) -> Callable[[Callable], Callable]:
 	return __on_message(application, filters)
 
 
-@on_command("ping", "check latency", EVERYWHERE)
+@on_command("ping")
 async def ping(update: Update, _context: CallbackContext) -> None:
 	assert update.message is not None
 	dt = datetime.now(update.message.date.tzinfo) - update.message.date
