@@ -33,7 +33,9 @@ if application.job_queue is None:
 
 async def delete_vk_messages(context: CallbackContext) -> None:
 	db.cleanup_votekicks()
-	await common.delete_messages(context.bot, private_chat_id, db.pop_expired_messages())
+	msgs = db.pop_expired_messages()
+	if msgs:
+		await context.bot.delete_messages(private_chat_id, msgs)
 
 async def check_sneaky_bitches(context: CallbackContext) -> None:
 	toban = []

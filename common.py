@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from sys import stderr
-from typing import Iterable, Literal, overload, Optional, Sequence, Self
+from typing import Literal, overload, Optional, Sequence, Self
 from hashlib import md5
 from urllib.parse import urlparse, urlunparse
 from abc import ABC, abstractmethod
@@ -336,14 +336,6 @@ async def check_admin_to_user_action(
 def remove_from_recent_messages(*args: int) -> None:
 	recent_message_links[:] = [link for link in recent_message_links if link[0] not in args]
 
-async def delete_messages(bot: Bot, chat_id: int, message_ids: Iterable[int]) -> None:
-	for message_id in message_ids:
-		try:
-			await bot.delete_message(chat_id, message_id)
-		except TelegramError as e:
-			# we couldn't delete this message; no biggie. There's lots of weird restrictions on what messages can be deleted.
-			print(f"couldn't delete message {message_id}: {e.message}", file=stderr)
-
 async def kick_message(
 	message: Message,
 	context: CallbackContext,
@@ -418,7 +410,12 @@ async def kick_message(
 			await ban_user(context, message.chat.id, BannableUser(userid, None, None))
 		for chatid in chats_to_ban:
 			await ban_user(context, message.chat.id, BannableChat(chatid, None, None))
-		await delete_messages(context.bot, message.chat.id, messages_to_delete)
+		for message_id in messages_to_delete:
+			try:
+				await context.bot.delete_message(message.chat.id, message_id)
+			except TelegramError as e:
+				# we couldn't delete this message; no biggie. There's lots of weird restrictions on what messages can be deleted.
+				print(f"couldn't delete message {message_id}: {e.message}", file=stderr)
 
 async def ban_user(
 	context: CallbackContext,
