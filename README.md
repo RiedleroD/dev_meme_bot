@@ -37,8 +37,10 @@ The bot sends its command list to Telegram on every start, so nothing has to be 
 - `/warn` - add a warn to person
 - `/unwarn` - removes 1 warn from person
 - `/clearwarns` - clears all warns
-- `/trust` - adds a user to the trusted list
-- `/untrust` - remove a user from the trusted list
+- `/trust` - adds a user to the trusted list and gives them the tag "trusted"
+- `/untrust` - remove a user from the trusted list and take the tag away
+
+The bot needs the admin right to manage tags. On every start it tags trusted users who don't have a tag yet, so restart it after giving it the right. Tags that were set by hand stay, and admins can't be tagged by a bot.
 
 ## other features
 

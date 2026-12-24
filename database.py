@@ -95,6 +95,11 @@ class UserDB:
 			c.execute('''SELECT trusted FROM users WHERE userid = ?''', (userid,))
 			return bool(c.fetchone()[0])
 
+	def get_all_trusted(self) -> list[int]:
+		with self.mutex:
+			c = self.db.execute('''SELECT userid FROM users WHERE trusted = 1''')
+			return [row[0] for row in c.fetchall()]
+
 	def add_vk_messages(self, bad_user: int, msg_ids: list[int]):
 		'''
 		Adds `msg_ids` to the list of messages associated

@@ -13,6 +13,7 @@ from telegram.error import TelegramError
 import database
 from config import CONFIG
 from errors import add_error_handler
+from tags import sync_tag_or_complain, tag_untagged
 from sus import get_sussy_data, sussy_rater
 from decorators import filter_chat, on_command as __on_command, on_message as __on_message
 from common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
@@ -77,6 +78,12 @@ async def check_sneaky_bitches(context: CallbackContext) -> None:
 async def cleanup(context: CallbackContext) -> None:
 	await delete_vk_messages(context)
 	await check_sneaky_bitches(context)
+
+application.job_queue.run_once(
+	lambda context: tag_untagged(context, db, db.get_all_trusted()),
+	when=0,
+	job_kwargs={'misfire_grace_time': None}, # by default it's skipped if connecting takes longer than a second
+)
 
 if CONFIG['autodelete_every_seconds'] is not None:
 	application.job_queue.run_repeating(cleanup, interval=CONFIG['autodelete_every_seconds'], first=0)
@@ -291,6 +298,8 @@ async def add_trusted_user(update: Update, context: CallbackContext) -> None:
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 
+	await sync_tag_or_complain(update.message, target.id, True)
+
 
 @on_command("untrust", "remove a user from the trusted list", MAIN_CHAT_ADMINS)
 @filter_chat(private_chat_id, private_chat_username)
@@ -319,6 +328,8 @@ async def del_trusted_user(update: Update, context: CallbackContext) -> None:
 				f'*{get_mention(target)}* has fallen off hard, no cap on god frfr',
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
+
+	await sync_tag_or_complain(update.message, target.id, False)
 
 
 @on_command("votekick", "vote to kick a user (for trusted users)")
