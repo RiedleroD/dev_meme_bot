@@ -1,1 +1,11 @@
-{}
+{
+	"name": "dev_meme_bot",
+	"lspclient": {
+		"servers": {
+			"python" : {
+				"root": ".",
+				"command": "hatch run lsp:serve"
+			}
+		}
+	}
+}

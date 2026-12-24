@@ -31,7 +31,7 @@ defaultconfig: Config = {
 }
 
 print("reading config")
-CURDIR = path.dirname(sys.argv[0])
+CURDIR = './'
 CONFPATH = path.join(CURDIR, 'config.json')
 if not path.exists(CONFPATH):
 	with open(CONFPATH, 'w') as f:
@@ -48,3 +48,4 @@ for k, v in defaultconfig.items():
 		print(f"  defaulting to {k}={v}")
 
 CONFIG['database_path'] = path.join(CURDIR, CONFIG['database_path'])
+print(f"looking for DB in {CONFIG['database_path']}")
