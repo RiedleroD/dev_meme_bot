@@ -47,6 +47,7 @@ dependencies = [
 	"python-lsp-server[rope]>=1.0.0",
 	"pylsp-mypy",
 	"pylsp-rope",
+	"python-lsp-ruff",
 ]
 [tool.hatch.envs.lsp.scripts]
 serve = "pylsp --check-parent-process"
@@ -63,6 +64,18 @@ strict_equality=true
 disallow_untyped_defs=true
 warn_return_any=true
 warn_unreachable=true
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+	"E", # pycodestyle
+	"F", # Pyflakes
+	"UP", # pyupgrade
+	"B", # flake8-bugbear
+	"SIM", # flake8-simplify
+]
 
 [tool.coverage.run]
 source_pkgs = ["dev_meme_bot", "tests"]
