@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = 'Telegram bot for moderating the "devs with memes" telegram channel'
 readme = "README.md"
 requires-python = ">=3.12"
-license = "MIT" # TODO: not finalized. see https://t.me/devs_chat/225900
+license = "MIT"
 keywords = []
 authors = [
   { name = "Riedler", email = "git@riedler.wien" },
