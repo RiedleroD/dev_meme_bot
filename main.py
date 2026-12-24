@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+from sys import stderr
 from math import floor, log10
 from datetime import datetime
 from collections.abc import Callable
 
-from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel
+from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel, \
+	BotCommandScope, BotCommandScopeDefault, BotCommandScopeChat, BotCommandScopeChatAdministrators
 from telegram.constants import ParseMode
 from telegram.ext import Application, CallbackContext, filters
 from telegram.error import TelegramError
@@ -25,7 +27,23 @@ print('loading/creating database')
 db = database.UserDB(CONFIG['database_path'])
 
 print("initializing commands")
-application = Application.builder().token(CONFIG["token"]).build()
+EVERYWHERE = BotCommandScopeDefault()
+MAIN_CHAT = BotCommandScopeChat(private_chat_id)
+MAIN_CHAT_ADMINS = BotCommandScopeChatAdministrators(private_chat_id)
+menu: dict[BotCommandScope, list[tuple[str, str]]] = {EVERYWHERE: [], MAIN_CHAT: [], MAIN_CHAT_ADMINS: []}
+
+async def set_commands(app: Application) -> None:
+	commands: list[tuple[str, str]] = []
+	for scope, scope_commands in menu.items():
+		# telegram only shows the list of the narrowest scope, so it has to include the commands of the wider ones
+		commands = scope_commands + commands
+		try:
+			await app.bot.set_my_commands(commands, scope)
+		except TelegramError as e:
+			# not worth stopping the bot, telegram keeps showing the previous list
+			print(f"couldn't set commands for scope {scope.type}: {e.message}", file=stderr)
+
+application = Application.builder().token(CONFIG["token"]).post_init(set_commands).build()
 
 if application.job_queue is None:
 	raise Exception("missing requirement: python-telegram-bot[job-queue]")
@@ -63,7 +81,13 @@ async def cleanup(context: CallbackContext) -> None:
 if CONFIG['autodelete_every_seconds'] is not None:
 	application.job_queue.run_repeating(cleanup, interval=CONFIG['autodelete_every_seconds'], first=0)
 
-def on_command(name: str) -> Callable[[Callable], Callable]:
+def on_command(name: str, description: str | None = None, scope: BotCommandScope = MAIN_CHAT) -> Callable[[Callable], Callable]:
+	'''
+	description: shown in telegram's command list. commands without one aren't listed, e.g. aliases
+	scope: where the command is shown
+	'''
+	if description is not None:
+		menu[scope].append((name, description))
 	return __on_command(application, name)
 def on_message(filters: filters.BaseFilter, group: int = 0) -> Callable[[Callable], Callable]:
 	return __on_message(application, filters, group)
@@ -75,7 +99,7 @@ async def ping(update: Update, _context: CallbackContext) -> None:
 	dt = datetime.now(update.message.date.tzinfo) - update.message.date
 	await update.message.reply_text(f'Ping is {dt.total_seconds():.2f}s')
 
-@on_command("sus")
+@on_command("sus", "check susness level of a user (for trusted users)", EVERYWHERE)
 async def susness(update: Update, ctx: CallbackContext) -> None:
 	assert update.message is not None
 	assert update.message.from_user is not None
@@ -136,7 +160,7 @@ Welcome to this chat\\! Please read the rules\\.
 	else:
 		await update.message.delete()
 
-@on_command("spamkick")
+@on_command("spamkick", "instantly ban a user for spam", MAIN_CHAT_ADMINS)
 @on_command("kickspam")
 @filter_chat(private_chat_id, private_chat_username)
 async def spamkick(update: Update, context: CallbackContext) -> None:
@@ -161,7 +185,7 @@ async def spamkick(update: Update, context: CallbackContext) -> None:
 	else:
 		await ban_user(context, update.message.chat.id, bannable=tuser, del_messages=True)
 
-@on_command("warn")
+@on_command("warn", "add a warn to a user", MAIN_CHAT_ADMINS)
 @filter_chat(private_chat_id, private_chat_username)
 async def warn_member(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -177,7 +201,7 @@ async def warn_member(update: Update, context: CallbackContext) -> None:
 	)
 
 
-@on_command("unwarn")
+@on_command("unwarn", "remove 1 warn from a user", MAIN_CHAT_ADMINS)
 @filter_chat(private_chat_id, private_chat_username)
 async def unwarn_member(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -197,7 +221,7 @@ async def unwarn_member(update: Update, context: CallbackContext) -> None:
 	await update.message.chat.send_message(reply, parse_mode=ParseMode.MARKDOWN_V2)
 
 
-@on_command("clearwarns")
+@on_command("clearwarns", "clear all warns of a user", MAIN_CHAT_ADMINS)
 @filter_chat(private_chat_id, private_chat_username)
 async def clear_member_warns(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -212,7 +236,7 @@ async def clear_member_warns(update: Update, context: CallbackContext) -> None:
 	)
 
 
-@on_command("warns")
+@on_command("warns", "check your warns or the warns of a user you reply to")
 @filter_chat(private_chat_id, private_chat_username)
 async def get_member_warns(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -239,7 +263,7 @@ async def get_member_warns(update: Update, context: CallbackContext) -> None:
 	)
 
 
-@on_command("trust")
+@on_command("trust", "add a user to the trusted list", MAIN_CHAT_ADMINS)
 @filter_chat(private_chat_id, private_chat_username)
 async def add_trusted_user(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -268,7 +292,7 @@ async def add_trusted_user(update: Update, context: CallbackContext) -> None:
 			)
 
 
-@on_command("untrust")
+@on_command("untrust", "remove a user from the trusted list", MAIN_CHAT_ADMINS)
 @filter_chat(private_chat_id, private_chat_username)
 async def del_trusted_user(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -297,7 +321,7 @@ async def del_trusted_user(update: Update, context: CallbackContext) -> None:
 			)
 
 
-@on_command("votekick")
+@on_command("votekick", "vote to kick a user (for trusted users)")
 @on_command("kickvote")
 @filter_chat(private_chat_id, private_chat_username)
 async def votekick(update: Update, context: CallbackContext) -> None:
@@ -363,7 +387,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 	if CONFIG['autodelete_every_seconds'] is None:
 		await delete_vk_messages(context)
 
-@on_command("leaderboard")
+@on_command("leaderboard", "show the votekick leaderboard")
 @filter_chat(private_chat_id, private_chat_username)
 async def leaderboard(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
@@ -400,7 +424,7 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 async def crash(update: Update, context: CallbackContext) -> None:
 	raise Exception('this is an exception for testing the error handler')
 
-@on_command("myrank")
+@on_command("myrank", "show your votekick rank and score", EVERYWHERE)
 async def myrank(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
 	assert update.message.from_user is not None
