@@ -42,12 +42,18 @@ Source = "https://github.com/RiedleroD/dev_meme_bot"
 [tool.hatch.version]
 path = "src/dev_meme_bot/__about__.py"
 
-[tool.hatch.envs.types]
-extra-dependencies = [
+[tool.hatch.envs.hatch-check-types]
+dependencies = [
   "mypy>=1.0.0",
 ]
-[tool.hatch.envs.types.scripts]
-check = "mypy --install-types --non-interactive {args:src/dev_meme_bot tests}"
+[tool.hatch.envs.hatch-check-types.scripts]
+check = "mypy {args:src/dev_meme_bot tests}"
+
+[tool.mypy]
+strict_equality=true
+disallow_untyped_defs=true
+warn_return_any=true
+warn_unreachable=true
 
 [tool.coverage.run]
 source_pkgs = ["dev_meme_bot", "tests"]
