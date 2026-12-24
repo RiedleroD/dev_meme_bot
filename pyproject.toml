@@ -40,6 +40,9 @@ Source = "https://github.com/RiedleroD/dev_meme_bot"
 [tool.hatch.version]
 path = "src/dev_meme_bot/__about__.py"
 
+[[tool.hatch.envs.hatch-test.matrix]]
+python = ["3.12", "3.15", "pypy3.12"]
+
 [tool.hatch.envs.lsp]
 dependencies = [
 	"python-lsp-server[rope]>=1.0.0",
