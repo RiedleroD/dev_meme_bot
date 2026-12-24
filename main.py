@@ -271,7 +271,7 @@ async def add_trusted_user(update: Update, context: CallbackContext) -> None:
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 
-	await sync_tag_or_complain(update.message, db, target.id)
+	await sync_tag_or_complain(update.message, target.id, True)
 
 
 @on_command("untrust")
@@ -302,7 +302,7 @@ async def del_trusted_user(update: Update, context: CallbackContext) -> None:
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 
-	await sync_tag_or_complain(update.message, db, target.id)
+	await sync_tag_or_complain(update.message, target.id, False)
 
 
 @on_command("votekick")
