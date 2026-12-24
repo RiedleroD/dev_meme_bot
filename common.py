@@ -150,13 +150,6 @@ async def register_joinmsg(msg: Message) -> None:
 	))
 	trunc_msgmem(join_messages)
 
-def get_authors(message: Message) -> list[User | Chat]:
-	'''
-	Everyone who is behind a message. Guest bots only write when someone calls them, so that includes the caller.
-	'''
-	authors = (message.from_user, message.sender_chat, message.guest_bot_caller_user, message.guest_bot_caller_chat)
-	return [author for author in authors if author is not None]
-
 def escape_md(txt: str) -> str:
 	return escape_markdown(txt, 2)
 
@@ -182,24 +175,6 @@ async def is_admin(chat: Chat, user: Bannable | User) -> bool:
 
 	return False
 
-
-def names_someone_else(message: Message, reply: Message) -> bool:
-	'''
-	Whether the command is directly followed by a mention of someone who isn't behind the replied message
-	'''
-	assert message.text is not None
-	authors = get_authors(reply)
-	command, *others = message.entities
-	for entity in others:
-		if not message.text[command.length:entity.offset].isspace():
-			continue
-		if entity.type == MessageEntity.MENTION:
-			handle = get_entity_string(message.text, entity)[1:].lower()
-			return handle not in [(author.username or '').lower() for author in authors]
-		if entity.type == MessageEntity.TEXT_MENTION:
-			assert entity.user is not None # should be guaranteed
-			return entity.user.id not in [author.id for author in authors]
-	return False
 
 @overload
 async def get_ments_from_msg(
@@ -240,7 +215,7 @@ async def get_ments_from_msg(
 					break
 			if not found:
 				await message.reply_text(
-					f'hmm … could not find user @{escape_md(search_handle)}\\. Try targetting via reply instead\\.',
+					f'hmm … could not find user @{search_handle}\\. Try targetting via reply instead\\.',
 					parse_mode=ParseMode.MARKDOWN_V2
 				)
 	if allow_mult:
@@ -248,7 +223,7 @@ async def get_ments_from_msg(
 	elif len(tusers) > 1:
 		if sendback is not None:
 			await message.reply_text(
-				f'The command /{sendback} only allows targeting ONE user at once\\. this may change in the future',
+				f'The command /{sendback} only allows targeting ONE user at once. this may change in the future',
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 		return None
@@ -288,9 +263,6 @@ async def get_reply_target(
 		if message.reply_to_message.from_user is None:
 			await message.reply_text("somehow we couldn't get the user of the replied message…")
 			return None
-		elif allow_ment and names_someone_else(message, message.reply_to_message):
-			tuser = await get_ments_from_msg(message, False, sendback)
-			return None if tuser is None else (tuser, None)
 		else:
 			if message.reply_to_message.sender_chat is not None:
 				return (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
@@ -432,14 +404,9 @@ async def ban_user(
 
 	try:
 		await ban
-		await bot.delete_all_message_reactions(
-			chatid,
-			user_id=None if ischannel else bannable.id,
-			actor_chat_id=bannable.id if ischannel else None
-		)
 	except TelegramError as e:
 		print(
-			f"couldn't ban {'channel' if ischannel else 'user'} {bannable} or delete their reactions ({e.message})",
+			f"couldn't ban {'channel' if ischannel else 'user'} {bannable} ({e.message})",
 			file=stderr
 		)
 

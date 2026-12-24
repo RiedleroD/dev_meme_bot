@@ -155,9 +155,8 @@ async def spamkick(update: Update, context: CallbackContext) -> None:
 
 	db.increment_vkscore(update.message.from_user.id)
 
-	reply = update.message.reply_to_message
-	if reply is not None and target.id in [author.id for author in common.get_authors(reply)]:
-		await kick_message(reply, context, db, mark_as_spam=True)
+	if update.message.reply_to_message is not None:
+		await kick_message(update.message.reply_to_message, context, db, mark_as_spam=True)
 	else:
 		await ban_user(context, update.message.chat.id, bannable=target, del_messages=True)
 
@@ -315,7 +314,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 	is_chat = isinstance(tuser, BannableChat)
 
-	if tuser.id == (await context.bot.get_chat(chat.id)).linked_chat_id:
+	if tuser.id == 777000:
 		if (db.get_trusted(voter.id) or await is_admin(chat, voter)):
 			await update.message.reply_text(
 				"You can't votekick the channel…",
@@ -333,7 +332,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 			f"You can\'t votekick another trusted user \"{escape_md(repr(tuser))}\"",
 			parse_mode=ParseMode.MARKDOWN_V2
 		)
-	elif tuser.id == chat.id or await is_admin(chat, tuser): # anonymous admins post as the group itself
+	elif (not is_chat) and (await is_admin(chat, tuser)):
 		await update.message.reply_text(
 			'You can\'t votekick an admin',
 			parse_mode=ParseMode.MARKDOWN_V2
@@ -358,8 +357,6 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 			if tmsg is not None:
 				await kick_message(tmsg, context, db)
-			else:
-				await ban_user(context, chat.id, tuser)
 
 			# award score to all eligible users
 			for userid in votes:
@@ -529,5 +526,5 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 
 print("starting polling")
 add_error_handler(application, private_chat_id)
-application.run_polling(allowed_updates=Update.ALL_TYPES, bootstrap_retries=-1)
+application.run_polling()
 print("exiting")

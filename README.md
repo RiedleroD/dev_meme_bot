@@ -43,6 +43,4 @@ replace relevant paths and the user in `riedlersdevbot.rcservice` and drop the f
 The bot will greet new users with a welcome message when they join (TODO: make configurable)
 If a user exceeds a certain susness threshhold, they get banned instead.
 
-`/votekick`, `/sus` and the admin commands also work on accounts that only react to messages: put a mention right after the command, like `/votekick @user`. If the command is a reply to someone else, the mention wins. The bot knows the usernames of the last 100 accounts it has seen writing or reacting since it was started. Banning someone also removes their reactions.
-
 It remembers what hyperlinks are associated with votekicks and looks through the last 100 messages, as well as all future ones, when it decides that a link is spam.
