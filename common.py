@@ -435,11 +435,11 @@ def normalize_url(url: str) -> str:
 		return url
 	try:
 		parsed = urlparse(url)
-		if not parsed.netloc: # typed without a scheme
+		if parsed.netloc == '' == parsed.scheme: # typed without a scheme
 			parsed = urlparse(f'https://{url}')
 	except ValueError: # not a valid host, but the raw text can still be compared
 		return url
-	if parsed.scheme == "http":
+	if parsed.scheme == '' or parsed.scheme == "http":
 		parsed = parsed._replace(scheme='https')
 	parsed = parsed._replace(netloc=parsed.netloc.lower())
 	return urlunparse(parsed)
