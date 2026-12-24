@@ -494,12 +494,20 @@ def get_urls_from_text(text: str) -> list[str]:
 	urls = []
 	for word in text.split():
 		# preprocessing common non-whitespace deliminators away…
-		if word[-1] in ',.':
-			word = word[:-1]
-		if word[0] == '(' and word[-1] == ')':
-			word = word[1:-1]
+		try:
+			if word[-1] in ',.:!?':
+				word = word[:-1]
+			if word[0] in '([':
+				word = word[1:]
+			if word[-1] in '])':
+				word = word[:-1]
+		except IndexError:
+			continue
 
-		if word.startswith(('https://', 'http://')):
+		if len(word) == 0:
+			continue
+
+		if word.lower().startswith(('https://', 'http://')):
 			urls.append(word)
 		elif word.startswith('@'):
 			maybeuser = word[1:].lower()
@@ -514,14 +522,14 @@ def get_urls_from_text(text: str) -> list[str]:
 			domainparts = maybeurl.netloc.split('.')
 			if len(domainparts) < 2:
 				continue # bare TLD
-			if len(domainparts[0]) < 2:
+			if len(domainparts[-1]) < 2:
 				continue # TLD too short to be real
-			if not domainparts[0].isalpha():
+			if not domainparts[-1].isalpha():
 				continue # TLD not alphabetic, hence not real
 			for part in domainparts:
 				if len(part) == 0:
 					break
-				if not part.isalnum():
+				if not all(c.isalnum() or c == "-" for c in part):
 					break
 			else:
 				# did not break, probably a URL
