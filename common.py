@@ -10,7 +10,7 @@ from telegram import Chat, ChatFullInfo, User, Message, Bot, MessageEntity
 from telegram.constants import ParseMode
 from telegram.helpers import escape_markdown
 from telegram.ext import CallbackContext
-from telegram.error import BadRequest, TelegramError
+from telegram.error import TelegramError
 
 import database
 from config import CONFIG
@@ -412,7 +412,7 @@ async def kick_message(
 		for message_id in messages_to_delete:
 			try:
 				await context.bot.delete_message(message.chat.id, message_id)
-			except BadRequest as e:
+			except TelegramError as e:
 				# we couldn't delete this message; no biggie. There's lots of weird restrictions on what messages can be deleted.
 				print(f"couldn't delete message {message_id}: {e.message}", file=stderr)
 
