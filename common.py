@@ -509,6 +509,10 @@ def normalize_url(url: str) -> str:
 	if parsed.scheme == '' or parsed.scheme == "http":
 		parsed = parsed._replace(scheme='https')
 	parsed = parsed._replace(netloc=parsed.netloc.lower())
+	if parsed.path.endswith('/'): # remove trailing slash
+		parsed = parsed._replace(path=parsed.path[:-1])
+	if parsed.netloc == 't.me' and '/' not in parsed.path[1:]: # usernames are case-insensitive
+		parsed = parsed._replace(path=parsed.path.lower())
 	return urlunparse(parsed)
 
 def get_entity_string(message_text: str, entity: MessageEntity) -> str:
