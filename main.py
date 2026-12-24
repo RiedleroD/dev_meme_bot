@@ -143,20 +143,24 @@ Welcome to this chat\\! Please read the rules\\.
 async def spamkick(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
 	assert update.message.from_user is not None
-	target = await check_admin_to_user_action(update.message, 'spamkick', usable_on_bots=True)
+	# TODO: refactor this bullshit. I don't want to call both here
+	if await check_admin_to_user_action(update.message, 'spamkick', usable_on_bots=True) is None:
+		return
+	target = await get_reply_target(update.message, 'spamkick', allow_ment=True)
 	if target is None:
 		return
+	tuser, tmsg = target
 
-	for voterid in db.get_votekicks(target.id):
+	for voterid in db.get_votekicks(tuser.id):
 		if voterid != update.message.from_user.id:
 			db.increment_vkscore(voterid)
 
 	db.increment_vkscore(update.message.from_user.id)
 
-	if update.message.reply_to_message is not None:
-		await kick_message(update.message.reply_to_message, context, db, mark_as_spam=True)
+	if tmsg is not None:
+		await kick_message(tmsg, context, db, mark_as_spam=True)
 	else:
-		await ban_user(context, update.message.chat.id, bannable=target, del_messages=True)
+		await ban_user(context, update.message.chat.id, bannable=tuser, del_messages=True)
 
 @on_command("warn")
 @filter_chat(private_chat_id, private_chat_username)
