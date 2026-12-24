@@ -322,7 +322,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 			f"You can\'t votekick another trusted user \"{escape_md(repr(tuser))}\"",
 			parse_mode=ParseMode.MARKDOWN_V2
 		)
-	elif (not is_chat) and (await is_admin(chat, tuser)):
+	elif await is_admin(chat, tuser):
 		await update.message.reply_text(
 			'You can\'t votekick an admin',
 			parse_mode=ParseMode.MARKDOWN_V2
