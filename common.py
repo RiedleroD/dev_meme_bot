@@ -49,6 +49,11 @@ class BannableChat(Bannable):
 			self._obj = await bot.get_chat(self.id)
 		return self._obj
 
+	async def get_full_obj(self, bot: Bot) -> ChatFullInfo:
+		if self._obj is None or not isinstance(self._obj, ChatFullInfo):
+			self._obj = await bot.get_chat(self.id)
+		return self._obj
+
 	async def with_obj(self, bot: Bot) -> 'BannableChatWithObj':
 		return BannableChatWithObj.from_chat(await self.get_obj(bot))
 
@@ -167,11 +172,14 @@ def get_mention(user: User | BannableWithObj) -> str:
 def hashdigest(text: str) -> bytes:
 	return md5(text.encode('utf-8')).digest()
 
-async def is_admin(chat: Chat, user: Bannable | User) -> bool:
+async def is_admin(chat: Chat, target: Bannable | User) -> bool:
 	# might wanna cache admins
-	if isinstance(user, BannableUser) or isinstance(user, User):
-		member = await chat.get_member(user.id)
+	if isinstance(target, BannableUser) or isinstance(target, User):
+		member = await chat.get_member(target.id)
 		return member.status in ('creator', 'administrator')
+	if isinstance(target, BannableChat):
+		if target.id == chat.id:
+			return True # anonymous admin post as group
 
 	return False
 
@@ -232,6 +240,19 @@ async def get_ments_from_msg(
 	else:
 		return None
 
+async def assert_not_targeting_linked_channel(message: Message, target: Bannable, sendback: str | None) -> bool:
+	if isinstance(target, BannableChat):
+		fullchatinfo = await target.get_full_obj(message.get_bot())
+		if fullchatinfo.linked_chat_id == message.chat.id:
+			if sendback is not None:
+				await message.reply_text(
+					f"Commands \\(like /{sendback}\\) cannot be used on the linked channel",
+					parse_mode=ParseMode.MARKDOWN_V2,
+				)
+			return False
+
+	return True
+
 @overload
 async def get_reply_target(
 	message: Message,
@@ -260,19 +281,24 @@ async def get_reply_target(
 	:allow_ment: whether to allow looking through user mentions to find a target user. only allows one target for now
 	'''
 	if message.reply_to_message is not None:
-		if message.reply_to_message.from_user is None:
+		if message.reply_to_message.forum_topic_created or message.reply_to_message.is_automatic_forward:
+			# ignore if target is autofw post by a linked channel or a forum topic
+			pass
+		elif message.reply_to_message.from_user is None:
 			await message.reply_text("somehow we couldn't get the user of the replied message…")
 			return None
 		else:
 			if message.reply_to_message.sender_chat is not None:
-				return (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
+				target = (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
+
+				return target if await assert_not_targeting_linked_channel(message, target[0], sendback) else None
 			else:
 				return (BannableUserWithObj.from_user(message.reply_to_message.from_user), message.reply_to_message)
-	elif allow_ment:
+	if allow_ment:
 		# if the message isn't a reply, try finding mentions in the message
 		tuser = await get_ments_from_msg(message, False, sendback)
 		if tuser is not None:
-			return (tuser, None)
+			return (tuser, None) if await assert_not_targeting_linked_channel(message, tuser, sendback) else None
 
 	if sendback is not None:
 		desc = 'reply to a message' if not allow_ment else 'reply to a message or tag a user'
@@ -301,9 +327,8 @@ async def check_admin_to_user_action(
 	target = await get_reply_target(message, command, True)
 	if target is None:
 		return None
-	tuser, tmsg = target
-	if (not usable_on_bots) and (await tuser.get_obj(message.get_bot())).is_bot \
-		and (tmsg is None or tmsg.sender_chat is None):
+	tuser, _ = target
+	if (not usable_on_bots) and (await tuser.with_obj(message.get_bot())).is_bot:
 		await message.reply_text(f'/{command} isn\'t usable on bots', parse_mode=ParseMode.MARKDOWN_V2)
 		return None
 	return tuser
@@ -360,7 +385,7 @@ async def kick_message(
 	try:
 		if message.text is not None and len(message.text) >= CONFIG['spam_minlength']:
 			autofiltered = 0
-			message_links: list[str] = get_urls_from_message(message)
+			message_links: set[str] = get_urls_from_message(message)
 			for link in message_links:
 				link_hash = hashdigest(link)
 				link_badness = db.check_message_badness(link_hash)
@@ -375,18 +400,20 @@ async def kick_message(
 					for message_id, recent_link_hash, bannable in recent_message_links:
 						if recent_link_hash == link_hash:
 							link_badness += 1
+							if message_id not in messages_to_delete:
+								autofiltered += 1
 							messages_to_delete.add(message_id)
 							if isinstance(bannable, BannableChat):
 								chats_to_ban.add(bannable.id)
 							else:
 								users_to_ban.add(bannable.id)
-							autofiltered += 1
 
 				db.set_message_badness(link_hash, link_badness)
 			if autofiltered > 0:
 				plural = 's' if autofiltered >= 2 else ''
 				await context.bot.send_message(message.chat.id, f"cleared {autofiltered} additional spam message{plural}")
 	finally:
+		remove_from_recent_messages(*messages_to_delete)
 		for userid in users_to_ban:
 			await ban_user(context, message.chat.id, BannableUser(userid, None, None))
 		for chatid in chats_to_ban:
@@ -413,10 +440,10 @@ async def ban_user(
 			file=stderr
 		)
 
-def get_urls_from_message(message: Message) -> list[str]:
+def get_urls_from_message(message: Message) -> set[str]:
 	urls: list[str] = []
 	if not message.entities or not message.text:
-		return urls
+		return set()
 	for entity in message.entities:
 		if entity.type == MessageEntity.URL:
 			urls.append(get_entity_string(message.text, entity))
@@ -430,8 +457,49 @@ def get_urls_from_message(message: Message) -> list[str]:
 			user_link = f"https://t.me/{username}"
 			urls.append(user_link)
 
-	normalized_urls = [normalize_url(url) for url in urls if url]
+	normalized_urls = set(normalize_url(url) for url in urls if url)
 	return normalized_urls
+
+def get_urls_from_text(text: str) -> list[str]:
+	'''
+	Like get_urls_from_message, but for text that comes without entities
+	'''
+	urls = []
+	for word in text.split():
+		if word.startswith(('https://', 'http://')):
+			urls.append(word)
+		elif word.startswith('@'):
+			maybeuser = word[1:].lower()
+			for char in maybeuser:
+				if not char.isascii():
+					break
+
+				if '0' <= char <= '9':
+					pass # numeric, fine
+				elif 'a' <= char <= 'z':
+					pass # alphabetic, fine
+				elif char == '_':
+					pass # underscore is also allowed
+				else:
+					# anything else is not allowed according to telegram
+					# SEE: https://telegram.org/faq#q-what-can-i-use-as-my-username
+					break
+			else:
+				urls.append(f"https://t.me/{maybeuser}")
+		else:
+			maybeurl = urlparse(word)
+			domainparts = maybeurl.netloc.split('.')
+			if len(domainparts[0]) < 2:
+				continue # TLD too short to be real
+			if not domainparts[0].isalpha():
+				continue # TLD not alphabetic, hence not real
+			for part in domainparts:
+				if len(part) == 0:
+					break
+			else:
+				# did not break, probably a URL
+				urls.append(word)
+	return [normalize_url(url) for url in urls]
 
 def normalize_url(url: str) -> str:
 	if not url:

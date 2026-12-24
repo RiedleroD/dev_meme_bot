@@ -92,7 +92,7 @@ async def susness(update: Update, ctx: CallbackContext) -> None:
 
 	if isinstance(tbannable, BannableUser):
 		tuser = await tbannable.get_obj(ctx.bot)
-		sussy = await get_sussy_data(tuser)
+		sussy = await get_sussy_data(tuser, db)
 		score, reasons = sussy_rater(sussy)
 		susmsg = "sus" if score > 10 else ("not sus" if score < 0 else "somewhat sus")
 		scoremsg = f"{score:+1.0f}"
@@ -112,7 +112,7 @@ async def new_chat_member(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
 	newmembers = []
 	for member in update.message.new_chat_members:
-		sussydata = await get_sussy_data(member)
+		sussydata = await get_sussy_data(member, db)
 		score = sussy_rater(sussydata)[0]
 		if score > CONFIG['sus_threshhold']:
 			await ban_user(context, private_chat_id, BannableUserWithObj.from_user(member), True)
@@ -310,15 +310,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 	is_chat = isinstance(tuser, BannableChat)
 
-	if tuser.id == 777000:
-		if (db.get_trusted(voter.id) or await is_admin(chat, voter)):
-			await update.message.reply_text(
-				"You can't votekick the channel…",
-				parse_mode=ParseMode.MARKDOWN_V2
-			)
-		else:
-			await update.message.delete()
-	elif not (db.get_trusted(voter.id) or await is_admin(chat, voter)):
+	if not (db.get_trusted(voter.id) or await is_admin(chat, voter)):
 		await update.message.reply_text(
 			'Only trusted users can votekick someone',
 			parse_mode=ParseMode.MARKDOWN_V2
@@ -353,6 +345,8 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 
 			if tmsg is not None:
 				await kick_message(tmsg, context, db)
+			else:
+				await ban_user(context, chat.id, tuser)
 
 			# award score to all eligible users
 			for userid in votes:
@@ -369,7 +363,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 async def leaderboard(update: Update, context: CallbackContext) -> None:
 	assert update.message is not None
 
-	replypromise = update.message.reply_text("loading leaderboard…", disable_notification=True)
+	reply = await update.message.reply_text("loading leaderboard…", disable_notification=True)
 
 	lb = Leaderboard(db)
 	scoredigits = floor(log10(lb.scores[0])) + 1
@@ -387,8 +381,6 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 			usermention = f"user `{user.userid}` \\(not found\\)"
 
 		lines.append(f"{user.rank}\\. `{user.score:{scoredigits}d}` \\- {usermention}")
-
-	reply = await replypromise
 
 	await reply.edit_text(
 		f"Leaderboard\\!\n–––\n{'\n'.join(lines)}",
@@ -428,7 +420,7 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 	await on_any_message(update, context)
 	if update.message is not None and update.message.text is not None:
 		assert update.message.from_user is not None
-		message_links: list[str] = get_urls_from_message(update.message)
+		message_links: set[str] = get_urls_from_message(update.message)
 		for link in message_links:
 			link_hash: bytes = hashdigest(link)
 			link_badness: int = db.check_message_badness(link_hash)
@@ -500,23 +492,18 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 	add_tmessage(update.edited_message)
 
 	for search_bannable in users_to_search:
-		found = False
 		for i, bannable in enumerate(common.recent_message_users):
 			if bannable.handle == search_bannable.handle:
-				found = True
-				if search_bannable.id == bannable.id:
-					break # no problemo. already in memory
-				else:
-					# uh oh! it's someone else now. wtf? replace entry
-					common.recent_message_users[i] = search_bannable
-					break
-		if not found:
+				del common.recent_message_users[i]
+				break
+		else:
 			print(f"saw new user: {search_bannable.id} => {search_bannable.handle}")
-			common.recent_message_users.append(search_bannable)
+		# the list is truncated from the front, so whoever was seen last goes to the end
+		common.recent_message_users.append(search_bannable)
 
 		common.trunc_msgmem(common.recent_message_users)
 
 print("starting polling")
 add_error_handler(application, private_chat_id)
-application.run_polling()
+application.run_polling(allowed_updates=Update.ALL_TYPES, bootstrap_retries=-1)
 print("exiting")
