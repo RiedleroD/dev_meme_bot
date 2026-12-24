@@ -12,7 +12,7 @@ class UserDB:
 		self.mutex = RLock()
 		self.open(db_path)
 
-	def open(self, db_path: str):
+	def open(self, db_path: str) -> None:
 		self.db = sqlite3.connect(db_path, check_same_thread=False)
 		self.db.execute('''CREATE TABLE IF NOT EXISTS users(
 							userid INTEGER PRIMARY KEY UNIQUE,
@@ -50,12 +50,12 @@ class UserDB:
 
 		self.db.commit()
 
-	def create_user_row(self, userid: int, warncount: int = 0, trusted: bool = False):
+	def create_user_row(self, userid: int, warncount: int = 0, trusted: bool = False) -> None:
 		with self.mutex:
 			self.db.execute('''INSERT INTO users VALUES (?, ?, ?, 0)''', (userid, warncount, trusted))
 			self.db.commit()
 
-	def ensure_user(self, userid: int):
+	def ensure_user(self, userid: int) -> None:
 		with self.mutex:
 			c = self.db.cursor()
 			c.execute('''SELECT userid FROM users WHERE userid = ?''', (userid,))
@@ -71,9 +71,9 @@ class UserDB:
 		with self.mutex:
 			c = self.db.cursor()
 			c.execute('''SELECT warncount FROM users WHERE userid = ?''', (userid,))
-			return c.fetchone()[0]
+			return c.fetchone()[0] # type: ignore[no-any-return]
 
-	def set_warns(self, userid: int, warncount: int):
+	def set_warns(self, userid: int, warncount: int) -> None:
 		self.ensure_user(userid)
 		with self.mutex:
 			self.db.execute(
@@ -82,7 +82,7 @@ class UserDB:
 			)
 			self.db.commit()
 
-	def set_trusted(self, userid: int, trusted: bool):
+	def set_trusted(self, userid: int, trusted: bool) -> None:
 		self.ensure_user(userid)
 		with self.mutex:
 			self.db.execute('''UPDATE users SET trusted = ? WHERE userid = ?''', (trusted, userid))
@@ -100,7 +100,7 @@ class UserDB:
 			c = self.db.execute('''SELECT userid FROM users WHERE trusted = 1''')
 			return [row[0] for row in c.fetchall()]
 
-	def add_vk_messages(self, bad_user: int, msg_ids: list[int]):
+	def add_vk_messages(self, bad_user: int, msg_ids: list[int]) -> None:
 		'''
 		Adds `msg_ids` to the list of messages associated
 		with `bad_user`'s votekick.
@@ -113,7 +113,7 @@ class UserDB:
 				)
 			self.db.commit()
 
-	def cleanup_votekicks(self):
+	def cleanup_votekicks(self) -> None:
 		'''
 		Cleans up outdated votekick data from the database
 		'''
@@ -164,7 +164,7 @@ class UserDB:
 			self.db.commit()
 			return msgs
 
-	def add_votekick(self, voter: int, bad_user: int):
+	def add_votekick(self, voter: int, bad_user: int) -> None:
 		self.cleanup_votekicks()
 		with self.mutex:
 			self.db.execute(
@@ -180,7 +180,7 @@ class UserDB:
 			c.execute('''SELECT voter FROM votekicks WHERE bad_user=?''', (bad_user,))
 			return [row[0] for row in c.fetchall()]
 
-	def increment_vkscore(self, userid: int):
+	def increment_vkscore(self, userid: int) -> None:
 		self.ensure_user(userid)
 		curscore = self.get_vkscore(userid)
 		with self.mutex:
@@ -191,7 +191,7 @@ class UserDB:
 	def get_vkscore(self, userid: int) -> int:
 		with self.mutex:
 			c = self.db.execute('''SELECT vkscore FROM users WHERE userid = ?''', (userid,))
-			return c.fetchone()[0]
+			return c.fetchone()[0] # type: ignore[no-any-return]
 
 	def get_all_vkscores(self) -> dict[int, int]:
 		with self.mutex:
@@ -205,9 +205,9 @@ class UserDB:
 			if res is None:
 				return 0
 			else:
-				return res[0]
+				return res[0] # type: ignore[no-any-return]
 
-	def set_message_badness(self, hashdigest: bytes, badness: int):
+	def set_message_badness(self, hashdigest: bytes, badness: int) -> None:
 		with self.mutex:
 			c = self.db.cursor()
 			c.execute('''INSERT OR REPLACE INTO badmessages VALUES (?, ?)''', (hashdigest, badness))
