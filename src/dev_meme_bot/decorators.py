@@ -6,7 +6,7 @@ from telegram.constants import ParseMode
 from telegram.error import TelegramError
 from telegram.ext import CallbackContext, Application, CommandHandler, MessageHandler, filters
 
-from common import escape_md
+from .common import escape_md
 
 def filter_chat(chat_id: int, chat: str) -> Callable[[Callable], Callable]:
 	'''

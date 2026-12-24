@@ -12,8 +12,8 @@ from telegram.helpers import escape_markdown
 from telegram.ext import CallbackContext
 from telegram.error import TelegramError
 
-import database
-from config import CONFIG
+from . import database
+from .config import CONFIG
 
 recent_message_links: list[tuple[int, bytes, 'Bannable']] = [] # message_id, link_hash, user
 recent_message_users: list['BannableWithHandle'] = []

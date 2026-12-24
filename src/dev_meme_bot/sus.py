@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from telegram import User
 from telegram.error import TelegramError
 
-import database
-from common import get_urls_from_text, hashdigest
-from config import CONFIG
+from . import database
+from .common import get_urls_from_text, hashdigest
+from .config import CONFIG
 
 @dataclass
 class SussyData:

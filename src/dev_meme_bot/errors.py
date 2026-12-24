@@ -7,7 +7,7 @@ from telegram.constants import MessageLimit, ParseMode
 from telegram.error import NetworkError
 from telegram.ext import ContextTypes, Application
 
-from common import escape_md
+from .common import escape_md
 
 LOG_FP = '/var/log/riedlersdevbot.log'
 

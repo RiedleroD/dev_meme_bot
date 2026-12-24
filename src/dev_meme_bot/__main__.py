@@ -10,16 +10,16 @@ from telegram.constants import ParseMode
 from telegram.ext import Application, CallbackContext, filters
 from telegram.error import TelegramError
 
-import database
-from config import CONFIG
-from errors import add_error_handler
-from tags import sync_tag_or_complain, tag_untagged
-from sus import get_sussy_data, sussy_rater
-from decorators import filter_chat, on_command as __on_command, on_message as __on_message
-from common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
+from . import database
+from .config import CONFIG
+from .errors import add_error_handler
+from .tags import sync_tag_or_complain, tag_untagged
+from .sus import get_sussy_data, sussy_rater
+from .decorators import filter_chat, on_command as __on_command, on_message as __on_message
+from .common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
 	check_admin_to_user_action, kick_message, ban_user, Leaderboard, \
 	Bannable, BannableUser, BannableChat, BannableChatWithObj, BannableUserWithObj, BannableUserWithBoth, BannableWithObj
-import common
+from . import common
 
 private_chat_id: int = CONFIG['private_chat_id']
 private_chat_username: str = CONFIG['private_chat_username']
