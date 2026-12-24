@@ -7,7 +7,7 @@ name = "dev-meme-bot"
 dynamic = ["version"]
 description = 'Telegram bot for moderating the "devs with memes" telegram channel'
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "MIT" # TODO: not finalized. see https://t.me/devs_chat/225900
 keywords = []
 authors = [
@@ -21,8 +21,6 @@ classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Framework :: Hatch",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -75,6 +73,10 @@ select = [
 	"UP", # pyupgrade
 	"B", # flake8-bugbear
 	"SIM", # flake8-simplify
+	"COM", # flake8-commas
+]
+ignore = [
+	"SIM118", # "key in dict" instead of "key in dict.keys()"
 ]
 
 [tool.coverage.run]

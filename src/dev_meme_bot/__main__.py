@@ -18,7 +18,7 @@ from .sus import get_sussy_data, sussy_rater
 from .decorators import filter_chat, on_command as __on_command, on_message as __on_message
 from .common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
 	check_admin_to_user_action, kick_message, ban_user, Leaderboard, \
-	Bannable, BannableUser, BannableChat, BannableChatWithObj, BannableUserWithObj, BannableUserWithBoth, BannableWithObj
+	BannableUser, BannableChat, BannableChatWithObj, BannableUserWithObj, BannableUserWithBoth, BannableWithObj
 from . import common
 
 private_chat_id: int = CONFIG['private_chat_id']
@@ -60,7 +60,7 @@ async def check_sneaky_bitches(context: CallbackContext) -> None:
 	toban = []
 
 	bot: Bot = context.bot # needed because my LSP doesn't see the type of context.bot otherwise
-	for i, (msgid, bannable) in enumerate(common.join_messages):
+	for i, (msgid, _bannable) in enumerate(common.join_messages):
 		# checks whether message exists
 		success = await bot.set_message_reaction(private_chat_id, msgid, None)
 		if not success:
@@ -88,7 +88,11 @@ application.job_queue.run_once(
 if CONFIG['autodelete_every_seconds'] is not None:
 	application.job_queue.run_repeating(cleanup, interval=CONFIG['autodelete_every_seconds'], first=0)
 
-def on_command(name: str, description: str | None = None, scope: BotCommandScope = MAIN_CHAT) -> Callable[[Callable], Callable]:
+def on_command(
+	name: str,
+	description: str | None = None,
+	scope: BotCommandScope = MAIN_CHAT,
+) -> Callable[[Callable], Callable]:
 	'''
 	description: shown in telegram's command list. commands without one aren't listed, e.g. aliases
 	scope: where the command is shown
@@ -112,16 +116,13 @@ async def susness(update: Update, ctx: CallbackContext) -> None:
 	assert update.message.from_user is not None
 	tmsg = update.message
 
-	if not (db.get_trusted(update.message.from_user.id) or await is_admin(update.message.chat, update.message.from_user)):
+	from_trusted = db.get_trusted(update.message.from_user.id)
+	if not (from_trusted or await is_admin(update.message.chat, update.message.from_user)):
 		await tmsg.reply_text('only trusted users can check susness ✋🤨 who are you?')
 		return
 
 	target = await get_reply_target(update.message, sendback=None, allow_ment=True)
-	tbannable: Bannable
-	if target is None:
-		tbannable = BannableUserWithObj.from_user(update.message.from_user)
-	else:
-		tbannable = target[0]
+	tbannable = BannableUserWithObj.from_user(update.message.from_user) if target is None else target[0]
 
 	if isinstance(tbannable, BannableUser):
 		tuser = await tbannable.get_obj(ctx.bot)
@@ -162,7 +163,7 @@ Welcome to this chat\\! Please read the rules\\.
 このチャットへようこそ！ ルールをお読みください。
 
 [rules](https://t\\.me/dev\\_meme/3667)""",
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	else:
 		await update.message.delete()
@@ -204,7 +205,7 @@ async def warn_member(update: Update, context: CallbackContext) -> None:
 	db.set_warns(target.id, warns)
 	await update.message.chat.send_message(
 		f'*{get_mention(await target.with_obj(context.bot))}* recieved a warn\\! Now they have {warns} warns',
-		parse_mode=ParseMode.MARKDOWN_V2
+		parse_mode=ParseMode.MARKDOWN_V2,
 	)
 
 
@@ -239,7 +240,7 @@ async def clear_member_warns(update: Update, context: CallbackContext) -> None:
 	db.set_warns(target.id, 0)
 	await update.message.chat.send_message(
 		f"*{get_mention(await target.with_obj(context.bot))}*'s warns were cleared",
-		parse_mode=ParseMode.MARKDOWN_V2
+		parse_mode=ParseMode.MARKDOWN_V2,
 	)
 
 
@@ -255,7 +256,7 @@ async def get_member_warns(update: Update, context: CallbackContext) -> None:
 		warns = db.get_warns(update.message.from_user.id)
 		await update.message.reply_text(
 			f'You have {"no" if warns == 0 else warns} warns',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 		return
 	warns = db.get_warns(tuser.id)
@@ -266,7 +267,7 @@ async def get_member_warns(update: Update, context: CallbackContext) -> None:
 
 	await update.message.reply_text(
 		f'*{escape_md(tuser.full_name)}* has {"no" if warns == 0 else warns} warns',
-		parse_mode=ParseMode.MARKDOWN_V2
+		parse_mode=ParseMode.MARKDOWN_V2,
 	)
 
 
@@ -283,19 +284,19 @@ async def add_trusted_user(update: Update, context: CallbackContext) -> None:
 	if trusted:
 		await update.message.chat.send_message(
 			f'*{get_mention(target)}* is already trusted, silly',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	else:
 		db.set_trusted(target.id, True)
 		if await is_admin(update.message.chat, target):
 			await update.message.chat.send_message(
 				f'*{get_mention(target)}* is already a moderater, but sure lmao',
-				parse_mode=ParseMode.MARKDOWN_V2
+				parse_mode=ParseMode.MARKDOWN_V2,
 			)
 		else:
 			await update.message.chat.send_message(
 				f'*{get_mention(target)}* is now amongst the ranks of the _Trusted Users_\\!',
-				parse_mode=ParseMode.MARKDOWN_V2
+				parse_mode=ParseMode.MARKDOWN_V2,
 			)
 
 	await sync_tag_or_complain(update.message, target.id, True)
@@ -314,19 +315,19 @@ async def del_trusted_user(update: Update, context: CallbackContext) -> None:
 	if not trusted:
 		await update.message.chat.send_message(
 			f'*{get_mention(target)}* wasn\'t trusted in the first place',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	else:
 		db.set_trusted(target.id, False)
 		if await is_admin(update.message.chat, target):
 			await update.message.chat.send_message(
 				f'*{get_mention(target)}* is a moderater, but sure lmao',
-				parse_mode=ParseMode.MARKDOWN_V2
+				parse_mode=ParseMode.MARKDOWN_V2,
 			)
 		else:
 			await update.message.chat.send_message(
 				f'*{get_mention(target)}* has fallen off hard, no cap on god frfr',
-				parse_mode=ParseMode.MARKDOWN_V2
+				parse_mode=ParseMode.MARKDOWN_V2,
 			)
 
 	await sync_tag_or_complain(update.message, target.id, False)
@@ -353,17 +354,17 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 	if not (db.get_trusted(voter.id) or await is_admin(chat, voter)):
 		await update.message.reply_text(
 			'Only trusted users can votekick someone',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	elif db.get_trusted(tuser.id) and not is_chat:
 		await update.message.reply_text(
 			'You can\'t votekick another trusted user',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	elif await is_admin(chat, tuser):
 		await update.message.reply_text(
 			'You can\'t votekick an admin',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	else:
 		votes_required = CONFIG['votes_required']
@@ -376,7 +377,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 		pronoun = 'Channel' if is_chat else 'User'
 		reply = await update.message.reply_text(
 			f'{pronoun} {get_mention(tuser)} now has {votec}/{votes_required} votes against them\\.{appendix}',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 
 		if votec >= votes_required:
@@ -427,7 +428,7 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 
 	await reply.edit_text(
 		f"Leaderboard\\!\n–––\n{'\n'.join(lines)}",
-		parse_mode=ParseMode.MARKDOWN_V2
+		parse_mode=ParseMode.MARKDOWN_V2,
 	)
 
 @on_command("crash")

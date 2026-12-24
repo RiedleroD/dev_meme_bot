@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from sys import stderr
-from typing import Literal, overload, Optional, Sequence, Self
+from typing import Literal, overload, Self
+from collections.abc import Sequence
 from hashlib import md5
 from urllib.parse import urlparse, urlunparse
 from abc import ABC, abstractmethod
@@ -124,9 +125,9 @@ class BannableUserWithBoth(BannableUserWithObj, BannableWithHandle):
 type BannableWithObj = BannableUserWithObj | BannableChatWithObj
 
 
-def trunc_msgmem(l: list) -> None:
-	while len(l) > CONFIG['message_memory']:
-		l.pop(0)
+def trunc_msgmem(mem: list) -> None:
+	while len(mem) > CONFIG['message_memory']:
+		mem.pop(0)
 
 async def register_joinmsg(msg: Message) -> None:
 	if (newjoinc := len(msg.new_chat_members)) != 1:
@@ -134,12 +135,12 @@ async def register_joinmsg(msg: Message) -> None:
 		return
 	if msg.from_user is None:
 		await msg.reply_text(
-			"DEBUG: HOW is this join message not from a user??"
+			"DEBUG: HOW is this join message not from a user??",
 		)
 		return
 	if msg.new_chat_members[0].id != msg.from_user.id:
 		await msg.reply_text(
-			f"DEBUG: what the fuck? new chat member {msg.new_chat_members[0].id} != {msg.from_user.id}"
+			f"DEBUG: what the fuck? new chat member {msg.new_chat_members[0].id} != {msg.from_user.id}",
 		)
 		return
 
@@ -175,12 +176,11 @@ async def is_admin(chat: Chat, target: Bannable | User) -> bool:
 	if chat.id != CONFIG['private_chat_id']:
 		return False # admins of other groups don't count
 	# might wanna cache admins
-	if isinstance(target, BannableUser) or isinstance(target, User):
+	if isinstance(target, (User, BannableUser)):
 		member = await chat.get_member(target.id)
 		return member.status in ('creator', 'administrator')
 	if isinstance(target, BannableChat):
-		if target.id == chat.id:
-			return True # anonymous admin post as group
+		return target.id == chat.id # anonymous admin post as group
 
 	return False
 
@@ -225,7 +225,7 @@ async def get_ments_from_msg(
 			if not found:
 				await message.reply_text(
 					f'hmm … could not find user @{escape_md(search_handle)}\\. Try targetting via reply instead\\.',
-					parse_mode=ParseMode.MARKDOWN_V2
+					parse_mode=ParseMode.MARKDOWN_V2,
 				)
 	if allow_mult:
 		return tusers
@@ -233,7 +233,7 @@ async def get_ments_from_msg(
 		if sendback is not None:
 			await message.reply_text(
 				f'The command /{sendback} only allows targeting ONE user at once\\. this may change in the future',
-				parse_mode=ParseMode.MARKDOWN_V2
+				parse_mode=ParseMode.MARKDOWN_V2,
 			)
 		return None
 	elif len(tusers) > 0:
@@ -258,7 +258,7 @@ async def assert_not_targeting_linked_channel(message: Message, target: Bannable
 async def get_reply_target(
 	message: Message,
 	sendback: str | None,
-	allow_ment: Literal[True]
+	allow_ment: Literal[True],
 ) -> tuple[Bannable, Message | None] | None:
 	...
 
@@ -266,7 +266,7 @@ async def get_reply_target(
 async def get_reply_target(
 	message: Message,
 	sendback: str | None = None,
-	allow_ment: Literal[False] = False
+	allow_ment: Literal[False] = False,
 ) -> tuple[Bannable, Message] | None:
 	...
 
@@ -305,7 +305,7 @@ async def get_reply_target(
 		desc = 'reply to a message' if not allow_ment else 'reply to a message or tag a user'
 		await message.reply_text(
 			f'The command /{sendback} needs a target \\({desc}\\)',
-			parse_mode=ParseMode.MARKDOWN_V2
+			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 
 	return None
@@ -314,8 +314,8 @@ async def get_reply_target(
 async def check_admin_to_user_action(
 	message: Message,
 	command: str,
-	usable_on_bots: bool = False
-) -> Optional[Bannable]:
+	usable_on_bots: bool = False,
+) -> Bannable | None:
 	'''
 	It sends message if admin to user action is not possible and returns None
 	Returns user if it's possible.
@@ -341,7 +341,7 @@ async def kick_message(
 	message: Message,
 	context: CallbackContext,
 	db: database.UserDB,
-	mark_as_spam: bool = False
+	mark_as_spam: bool = False,
 ) -> None:
 	'''
 	Removes a message, bans the user, and does all the necessary autofiltering stuff
@@ -362,7 +362,13 @@ async def kick_message(
 	else:
 		raise Exception("could not associate kicked message with any user or channel-user")
 
-	for attrname in ('guest_bot_caller_user', 'guest_bot_caller_user', 'guest_bot_caller_chat', 'guest_bot_caller_chat'):
+	guestattrs = (
+		'guest_bot_caller_user',
+		'guest_bot_caller_user',
+		'guest_bot_caller_chat',
+		'guest_bot_caller_chat',
+	)
+	for attrname in guestattrs:
 		maybeuser: User | Chat | None
 		if (maybeuser := getattr(message, attrname)) is not None:
 			if isinstance(maybeuser, User):
@@ -404,7 +410,10 @@ async def kick_message(
 				db.set_message_badness(link_hash, link_badness)
 			if autofiltered > 0:
 				plural = 's' if autofiltered >= 2 else ''
-				await context.bot.send_message(message.chat.id, f"cleared {autofiltered} additional spam message{plural}")
+				await context.bot.send_message(
+					message.chat.id,
+					f"cleared {autofiltered} additional spam message{plural}",
+				)
 	finally:
 		remove_from_recent_messages(*messages_to_delete)
 		for userid in users_to_ban:
@@ -415,7 +424,8 @@ async def kick_message(
 			try:
 				await context.bot.delete_message(message.chat.id, message_id)
 			except TelegramError as e:
-				# we couldn't delete this message; no biggie. There's lots of weird restrictions on what messages can be deleted.
+				# we couldn't delete this message; no biggie.
+				# There's lots of weird restrictions on what messages can be deleted.
 				print(f"couldn't delete message {message_id}: {e.message}", file=stderr)
 
 async def ban_user(
@@ -435,7 +445,7 @@ async def ban_user(
 	except TelegramError as e:
 		print(
 			f"couldn't ban {'channel' if ischannel else 'user'} {bannable} ({e.message})",
-			file=stderr
+			file=stderr,
 		)
 
 def get_urls_from_message(message: Message) -> set[str]:
@@ -544,14 +554,14 @@ class Leaderboard:
 		self.scoremap = db.get_all_vkscores()
 
 		userIDs = tuple(
-			sorted((userid for userid in self.scoremap.keys()), key=lambda userid: self.scoremap[userid], reverse=True)
+			sorted((userid for userid in self.scoremap.keys()), key=lambda userid: self.scoremap[userid], reverse=True),
 		)
 		self.scores = tuple(self.scoremap[userid] for userid in userIDs)
 		self.users = tuple(
 			LBUser(
 				userid,
 				self.scoremap[userid],
-				self.scores.index(self.scoremap[userid]) + 1
+				self.scores.index(self.scoremap[userid]) + 1,
 			)
 			for userid in userIDs
 		)

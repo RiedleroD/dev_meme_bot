@@ -24,7 +24,7 @@ def filter_chat(chat_id: int, chat: str) -> Callable[[Callable], Callable]:
 
 If you want to use this bot outside that group, please contact the developer: \
 [@RiedleroD](tg://user?id=388037461)''',
-						parse_mode=ParseMode.MARKDOWN_V2
+						parse_mode=ParseMode.MARKDOWN_V2,
 					)
 				except TelegramError as e:
 					print(f"couldn't reply in chat {update.message.chat_id}: {e.message}", file=stderr)

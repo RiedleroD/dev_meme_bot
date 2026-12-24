@@ -81,7 +81,7 @@ class UserDB:
 		with self.mutex:
 			self.db.execute(
 				'''UPDATE users SET warncount = ? WHERE userid = ?''',
-				(warncount, userid)
+				(warncount, userid),
 			)
 			self.db.commit()
 
@@ -112,7 +112,7 @@ class UserDB:
 			for msg_id in msg_ids:
 				self.db.execute(
 					'''INSERT INTO vk_messages VALUES (?, ?)''',
-					(bad_user, msg_id)
+					(bad_user, msg_id),
 				)
 			self.db.commit()
 
@@ -157,12 +157,12 @@ class UserDB:
 			c = self.db.cursor()
 			c.execute(
 				'''SELECT msg_id FROM vk_messages WHERE bad_user=?''',
-				(bad_user, )
+				(bad_user, ),
 			)
 			msgs = [row[0] for row in c.fetchall()]
 			c.execute(
 				'''DELETE FROM vk_messages WHERE bad_user=?''',
-				(bad_user, )
+				(bad_user, ),
 			)
 			self.db.commit()
 			return msgs
@@ -172,7 +172,7 @@ class UserDB:
 		with self.mutex:
 			self.db.execute(
 				'''INSERT OR IGNORE INTO votekicks VALUES (?, ?, JULIANDAY('NOW','+24 hours'))''',
-				(voter, bad_user)
+				(voter, bad_user),
 			)
 			self.db.commit()
 

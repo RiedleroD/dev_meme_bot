@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from sys import stderr
-from typing import Sequence
+from collections.abc import Sequence
 
 from telegram import Bot, ChatMemberMember, ChatMemberRestricted, Message
 from telegram.error import RetryAfter, TelegramError
@@ -45,8 +45,8 @@ async def tag_untagged(context: CallbackContext, db: database.UserDB, userids: S
 			assert context.job_queue is not None
 			context.job_queue.run_once(
 				# someone might get untrusted while we wait
-				lambda c: tag_untagged(c, db, [u for u in db.get_all_trusted() if u in userids[i:]]),
-				e.retry_after
+				lambda c: tag_untagged(c, db, [u for u in db.get_all_trusted() if u in userids[i:]]), # noqa: B023
+				e.retry_after,
 			)
 			return
 		except TelegramError as e:

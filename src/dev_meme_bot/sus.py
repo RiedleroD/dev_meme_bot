@@ -12,7 +12,8 @@ from .config import CONFIG
 @dataclass
 class SussyData:
 	pfpNr: int # how many PFPs the user has
-	# pfpTimes: bool # unfortunately not possible with current bot API - whether all of the account's profile pictures are close together in timestamps
+	# NOTE: ↓ unfortunately not possible with current bot API
+	# pfpTimes: bool # whether all of the account's profile pictures are close together in timestamps
 	accNr: int | None
 	firstname: str | None
 	lastname: str | None
@@ -55,7 +56,8 @@ def sussy_rater(sb: SussyData) -> tuple[int, sussytuplist]:
 	# - 10: strong
 	# - 50: basically surefire
 
-	sussy.append(("has pfp?", -1 if sb.pfpNr > 0 else 4)) # NOTE: some users have a "public" pfp different from their main pfp - in which case we cannot see it.
+	# NOTE: some users have a "public" pfp different from their main pfp - in which case we cannot see it.
+	sussy.append(("has pfp?", -1 if sb.pfpNr > 0 else 4))
 	"""
 	if sb.pfpNr > 1:
 		sussy.append(("pfp timestamps", -5 if not sb.pfpTimes else 10))
