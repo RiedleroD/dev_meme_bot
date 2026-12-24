@@ -6,7 +6,7 @@ from telegram.constants import ParseMode
 from telegram.error import TelegramError
 from telegram.ext import CallbackContext, Application, CommandHandler, MessageHandler, filters
 
-from common import escape_md
+from .common import escape_md
 
 def filter_chat(chat_id: int, chat: str) -> Callable[[Callable], Callable]:
 	'''
@@ -24,7 +24,7 @@ def filter_chat(chat_id: int, chat: str) -> Callable[[Callable], Callable]:
 
 If you want to use this bot outside that group, please contact the developer: \
 [@RiedleroD](tg://user?id=388037461)''',
-						parse_mode=ParseMode.MARKDOWN_V2
+						parse_mode=ParseMode.MARKDOWN_V2,
 					)
 				except TelegramError as e:
 					print(f"couldn't reply in chat {update.message.chat_id}: {e.message}", file=stderr)
@@ -40,8 +40,8 @@ def on_command(application: Application, name: str) -> Callable[[Callable], Call
 		return func
 	return add_it
 
-def on_message(application: Application, filters: filters.BaseFilter) -> Callable[[Callable], Callable]:
+def on_message(application: Application, filters: filters.BaseFilter, group: int) -> Callable[[Callable], Callable]:
 	def add_it(func: Callable) -> Callable:
-		application.add_handler(MessageHandler(filters, func))
+		application.add_handler(MessageHandler(filters, func), group)
 		return func
 	return add_it
