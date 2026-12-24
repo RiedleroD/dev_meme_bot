@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import re
 from sys import stderr
 from typing import Literal, overload, Optional, Sequence, Self
 from hashlib import md5
@@ -438,9 +437,9 @@ def normalize_url(url: str) -> str:
 	if parsed.scheme == '' or parsed.scheme == "http":
 		parsed = parsed._replace(scheme='https')
 	parsed = parsed._replace(netloc=parsed.netloc.lower())
-	if parsed.path == '':
-		parsed = parsed._replace(path='/')
-	if parsed.netloc == 't.me' and re.fullmatch(r'/\w+', parsed.path): # usernames are case-insensitive
+	if parsed.path.endswith('/'): # remove trailing slash
+		parsed = parsed._replace(path=parsed.path[:-1])
+	if parsed.netloc == 't.me' and '/' not in parsed.path[1:]: # usernames are case-insensitive
 		parsed = parsed._replace(path=parsed.path.lower())
 	return urlunparse(parsed)
 
