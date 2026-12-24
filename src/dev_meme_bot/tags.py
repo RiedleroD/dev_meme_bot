@@ -6,8 +6,8 @@ from telegram import Bot, ChatMemberMember, ChatMemberRestricted, Message
 from telegram.error import RetryAfter, TelegramError
 from telegram.ext import CallbackContext
 
-import database
-from config import CONFIG
+from . import database
+from .config import CONFIG
 
 TRUSTED_TAG = 'trusted'
 
