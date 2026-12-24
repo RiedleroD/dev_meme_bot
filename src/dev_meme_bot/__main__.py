@@ -15,7 +15,8 @@ from .config import CONFIG
 from .errors import add_error_handler
 from .tags import sync_tag_or_complain, tag_untagged
 from .sus import get_sussy_data, sussy_rater
-from .decorators import filter_chat, on_command as __on_command, on_message as __on_message
+from .decorators import filter_chat, on_command as __on_command, on_message as __on_message, \
+	on_reaction as __on_reaction
 from .common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
 	check_admin_to_user_action, kick_message, ban_user, Leaderboard, \
 	BannableUser, BannableChat, BannableChatWithObj, BannableUserWithObj, BannableUserWithBoth, BannableWithObj
@@ -102,6 +103,8 @@ def on_command(
 	return __on_command(application, name)
 def on_message(filters: filters.BaseFilter, group: int = 0) -> Callable[[Callable], Callable]:
 	return __on_message(application, filters, group)
+def on_reaction(chat_id: int) -> Callable[[Callable], Callable]:
+	return __on_reaction(application, chat_id)
 
 
 @on_command("ping")
@@ -493,6 +496,7 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 
 # only one handler per group runs, so this needs its own to see every message
 @on_message(filters.Chat(private_chat_id), group=-1)
+@on_reaction(private_chat_id)
 async def on_any_message(update: Update, context: CallbackContext) -> None:
 	# remembering users we've come across
 	users_to_search: list[BannableUserWithBoth | BannableChatWithObj] = []
