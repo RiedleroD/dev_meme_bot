@@ -12,7 +12,7 @@ import database
 from config import CONFIG
 from errors import add_error_handler
 from sus import get_sussy_data, sussy_rater
-from decorators import filter_chat, on_command as __on_command, on_message as __on_message, on_reaction as __on_reaction
+from decorators import filter_chat, on_command as __on_command, on_message as __on_message
 from common import escape_md, get_urls_from_message, hashdigest, get_mention, is_admin, get_reply_target, \
 	check_admin_to_user_action, kick_message, ban_user, Leaderboard, \
 	Bannable, BannableUser, BannableChat, BannableChatWithObj, BannableUserWithObj, BannableUserWithBoth, BannableWithObj
@@ -67,8 +67,6 @@ def on_command(name: str) -> Callable[[Callable], Callable]:
 	return __on_command(application, name)
 def on_message(filters: filters.BaseFilter) -> Callable[[Callable], Callable]:
 	return __on_message(application, filters)
-def on_reaction(chat_id: int) -> Callable[[Callable], Callable]:
-	return __on_reaction(application, chat_id)
 
 
 @on_command("ping")
@@ -454,7 +452,6 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 
 @on_message(filters.ALL)
 @filter_chat(private_chat_id, private_chat_username)
-@on_reaction(private_chat_id) # has to be below filter_chat, which only lets messages through
 async def on_any_message(update: Update, context: CallbackContext) -> None:
 	# remembering users we've come across
 	users_to_search: list[BannableUserWithBoth | BannableChatWithObj] = []
