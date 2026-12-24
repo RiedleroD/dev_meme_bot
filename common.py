@@ -173,6 +173,8 @@ def hashdigest(text: str) -> bytes:
 	return md5(text.encode('utf-8')).digest()
 
 async def is_admin(chat: Chat, target: Bannable | User) -> bool:
+	if chat.id != CONFIG['private_chat_id']:
+		return False # admins of other groups don't count
 	# might wanna cache admins
 	if isinstance(target, BannableUser) or isinstance(target, User):
 		member = await chat.get_member(target.id)
