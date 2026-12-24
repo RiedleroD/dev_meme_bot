@@ -176,7 +176,7 @@ class UserDB:
 			)
 			self.db.commit()
 
-	def clear_votekicks(self, bad_user: int):
+	def clear_votekicks(self, bad_user: int) -> None:
 		with self.mutex:
 			self.db.execute('''DELETE FROM votekicks WHERE bad_user=?''', (bad_user,))
 			self.db.commit()

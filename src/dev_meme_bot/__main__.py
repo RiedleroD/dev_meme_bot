@@ -4,10 +4,11 @@ from math import floor, log10
 from datetime import datetime
 from collections.abc import Callable
 
-from telegram import Update, Bot, User, Chat, Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel, \
+from telegram import Update, Bot, User, Chat, ChatMember, \
+	Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel, \
 	BotCommandScope, BotCommandScopeDefault, BotCommandScopeChat, BotCommandScopeChatAdministrators
 from telegram.constants import ParseMode
-from telegram.ext import Application, CallbackContext, filters
+from telegram.ext import Application, CallbackContext, ChatMemberHandler, filters
 from telegram.error import TelegramError
 
 from . import database
@@ -546,8 +547,6 @@ async def on_any_message(update: Update, context: CallbackContext) -> None:
 
 		common.trunc_msgmem(common.recent_message_users)
 
-from telegram import ChatMember
-from telegram.ext import ChatMemberHandler
 async def on_member_update(update: Update, _context: CallbackContext) -> None:
 	assert update.chat_member is not None
 	member = update.chat_member.new_chat_member
