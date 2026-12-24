@@ -264,7 +264,7 @@ async def add_trusted_user(update: Update, context: CallbackContext) -> None:
 			)
 		else:
 			await update.message.chat.send_message(
-				f'*{get_mention(target)}* is now amongst the ranks of the **Trusted Users**\\!',
+				f'*{get_mention(target)}* is now amongst the ranks of the _Trusted Users_\\!',
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 

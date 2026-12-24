@@ -224,7 +224,7 @@ async def get_ments_from_msg(
 					break
 			if not found:
 				await message.reply_text(
-					f'hmm … could not find user @{search_handle}\\. Try targetting via reply instead\\.',
+					f'hmm … could not find user @{escape_md(search_handle)}\\. Try targetting via reply instead\\.',
 					parse_mode=ParseMode.MARKDOWN_V2
 				)
 	if allow_mult:
@@ -232,7 +232,7 @@ async def get_ments_from_msg(
 	elif len(tusers) > 1:
 		if sendback is not None:
 			await message.reply_text(
-				f'The command /{sendback} only allows targeting ONE user at once. this may change in the future',
+				f'The command /{sendback} only allows targeting ONE user at once\\. this may change in the future',
 				parse_mode=ParseMode.MARKDOWN_V2
 			)
 		return None
