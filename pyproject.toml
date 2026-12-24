@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dev-meme-bot"
+dynamic = ["version"]
+description = 'Telegram bot for moderating the "devs with memes" telegram channel'
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT" # TODO: not finalized. see https://t.me/devs_chat/225900
+keywords = []
+authors = [
+  { name = "Riedler", email = "git@riedler.wien" },
+  { name = "Alisa Sireneva", email = "me@purplesyringa.moe" },
+  { name = "Affir Vega", email = "affirvega@krut.org" },
+  { name = "Eugène Popov", email = "linegeji@gmail.com" },
+  { name = "Victor Bratov", email = "victor@bratov.com" },
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Framework :: Hatch",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+	"python-telegram-bot[job-queue]>=22.8",
+]
+
+[project.urls]
+Documentation = "https://github.com/RiedleroD/dev_meme_bot#readme"
+Issues = "https://github.com/RiedleroD/dev_meme_bot/issues"
+Source = "https://github.com/RiedleroD/dev_meme_bot"
+
+[tool.hatch.version]
+path = "src/dev_meme_bot/__about__.py"
+
+[tool.hatch.envs.types]
+extra-dependencies = [
+  "mypy>=1.0.0",
+]
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:src/dev_meme_bot tests}"
+
+[tool.coverage.run]
+source_pkgs = ["dev_meme_bot", "tests"]
+branch = true
+parallel = true
+omit = [
+  "src/dev_meme_bot/__about__.py",
+]
+
+[tool.coverage.paths]
+dev_meme_bot = ["src/dev_meme_bot", "*/dev-meme-bot/src/dev_meme_bot"]
+tests = ["tests", "*/dev-meme-bot/tests"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "no cov",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+]
