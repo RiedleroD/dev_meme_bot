@@ -370,6 +370,7 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 		votes_required = CONFIG['votes_required']
 		tuser = await tuser.with_obj(context.bot)
 
+		had_enough_votes = len(db.get_votekicks(tuser.id)) >= votes_required
 		db.add_votekick(voter.id, tuser.id)
 		votes = db.get_votekicks(tuser.id)
 		votec = len(votes)
@@ -389,9 +390,10 @@ async def votekick(update: Update, context: CallbackContext) -> None:
 			else:
 				await ban_user(context, chat.id, tuser)
 
-			# award score to all eligible users
-			for userid in votes:
-				db.increment_vkscore(userid)
+			# award score to all eligible users, but only once per ban
+			if not had_enough_votes:
+				for userid in votes:
+					db.increment_vkscore(userid)
 		else:
 			db.add_vk_messages(tuser.id, [update.message.message_id, reply.message_id])
 
