@@ -23,7 +23,7 @@ join_messages: list[tuple[int, 'BannableWithObj']] = [] # message_id, user
 
 @dataclass
 class Bannable(ABC):
-	__slots__ = ('id', '_obj', 'handle')
+	__slots__ = ('_obj', 'handle', 'id')
 	id: int
 	_obj: User | Chat | ChatFullInfo | None
 	handle: str | None

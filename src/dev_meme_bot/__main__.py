@@ -168,7 +168,7 @@ Welcome to this chat\\! Please read the rules\\.
 Добро пожаловать в чат\\! Прочти правила, пожалуйста\\.
 このチャットへようこそ！ ルールをお読みください。
 
-[rules](https://t\\.me/dev\\_meme/3667)""",
+[rules](https://t\\.me/dev\\_meme/3667)""",  # noqa: RUF001
 			parse_mode=ParseMode.MARKDOWN_V2,
 		)
 	else:
@@ -436,7 +436,7 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 		lines.append(f"{user.rank}\\. `{user.score:{scoredigits}d}` \\- {usermention}")
 
 	await reply.edit_text(
-		f"Leaderboard\\!\n–––\n{'\n'.join(lines)}",
+		f"Leaderboard\\!\n–––\n{'\n'.join(lines)}",  # noqa: RUF001
 		parse_mode=ParseMode.MARKDOWN_V2,
 	)
 

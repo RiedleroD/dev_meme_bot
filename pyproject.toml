@@ -82,6 +82,7 @@ select = [
 	"EXE", # flake8-executable
 	"F", # Pyflakes
 	"FLY", # flynt
+	"FURB", # refurb
 	"ISC", # flake8-implicit-str-compat
 	"N", # pep8-naming
 	"PERF", # perflint
@@ -91,6 +92,7 @@ select = [
 	# "PTH", # TODO: later
 	"PYI", # flake8-pyi
 	"PT", # flake8-pytest-style
+	"RUF", # ruff
 	"SIM", # flake8-simplify
 	"TC", # flake8-type-checking
 	"UP", # pyupgrade
