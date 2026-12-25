@@ -10,15 +10,15 @@ from .config import CONFIG
 
 @dataclass
 class SussyData:
-	pfpNr: int # how many PFPs the user has
+	pfp_nr: int # how many PFPs the user has
 	# NOTE: ↓ unfortunately not possible with current bot API
 	# pfpTimes: bool # whether all of the account's profile pictures are close together in timestamps
-	accNr: int | None
+	acc_nr: int | None
 	firstname: str | None
 	lastname: str | None
 	username: str | None
-	linkInBio: bool
-	badlinkInBio: bool # whether there's a banned link in the bio
+	link_in_bio: bool
+	bad_link_in_bio: bool # whether there's a banned link in the bio
 
 
 type SussyTupList = list[tuple[str, int]] # [(reason, score)]
@@ -56,14 +56,14 @@ def sussy_rater(sb: SussyData) -> tuple[int, SussyTupList]:
 	# - 50: basically surefire
 
 	# NOTE: some users have a "public" pfp different from their main pfp - in which case we cannot see it.
-	sussy.append(("has pfp?", -1 if sb.pfpNr > 0 else 4))
+	sussy.append(("has pfp?", -1 if sb.pfp_nr > 0 else 4))
 	"""
 	if sb.pfpNr > 1:
 		sussy.append(("pfp timestamps", -5 if not sb.pfpTimes else 10))
 	"""
 	# TODO: continually update at what account number accounts start being sussy, and then smoothly scale it from there
-	if sb.accNr is not None and not 1_000_000_000 < sb.accNr < 9_000_000_000:
-		sussy.append(("account nr.", -10 if sb.accNr < 1_000_000_000 else 5))
+	if sb.acc_nr is not None and not 1_000_000_000 < sb.acc_nr < 9_000_000_000:
+		sussy.append(("account nr.", -10 if sb.acc_nr < 1_000_000_000 else 5))
 
 	# Firstname Lastname is a common pattern
 	if sb.firstname is not None and sb.lastname is not None:
@@ -81,9 +81,9 @@ def sussy_rater(sb: SussyData) -> tuple[int, SussyTupList]:
 		sussy.append(("alpha usrname", -2 if not sb.username.isalpha() and sb.username.isascii() else 2))
 	elif sb.username is None:
 		sussy.append(("no username", 5))
-	if sb.linkInBio:
+	if sb.link_in_bio:
 		sussy.append(("link in bio", 2))
-	if sb.badlinkInBio:
+	if sb.bad_link_in_bio:
 		sussy.append(("banned link in bio", 50))
 
 	# NOTE: minimum possible should be:

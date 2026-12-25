@@ -592,15 +592,15 @@ class Leaderboard:
 	def __init__(self, db: database.UserDB):
 		self.scoremap = db.get_all_vkscores()
 
-		userIDs = tuple(
+		user_ids = tuple(
 			sorted((userid for userid in self.scoremap.keys()), key=lambda userid: self.scoremap[userid], reverse=True),
 		)
-		self.scores = tuple(self.scoremap[userid] for userid in userIDs)
+		self.scores = tuple(self.scoremap[userid] for userid in user_ids)
 		self.users = tuple(
 			LBUser(
 				userid,
 				self.scoremap[userid],
 				self.scores.index(self.scoremap[userid]) + 1,
 			)
-			for userid in userIDs
+			for userid in user_ids
 		)
