@@ -95,10 +95,12 @@ def on_command(
 	description: str | None = None,
 	scope: BotCommandScope = MAIN_CHAT,
 ) -> Callable[[Callable], Callable]:
-	'''
+	"""
+	Decorate command listener function.
+
 	description: shown in telegram's command list. commands without one aren't listed, e.g. aliases
 	scope: where the command is shown
-	'''
+	"""
 	if description is not None:
 		menu[scope].append((name, description))
 	return __on_command(application, name)

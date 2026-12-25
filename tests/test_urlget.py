@@ -22,12 +22,12 @@ def test_trailing_symbols() -> None:
 		== ["https://orf.at", "https://riedler.wien", "https://crucial.ly"]
 
 def test_weird() -> None:
-	""" NOTE: these corner-cases are not vital for operation and can be dropped if deemed too complex to impl """
+	"""NOTE: these corner-cases are not vital for operation and can be dropped if deemed too complex to impl"""
 	assert get_urls_from_text("What if I capitalized Http://orf.at?") \
 		== ["https://orf.at"]
 
 def test_regress() -> None:
-	""" NOTE: these specifically cover various regressions - every test a story """
+	"""NOTE: these specifically cover various regressions - every test a story"""
 	assert get_urls_from_text("A lone . should not crash.") == []
 	assert get_urls_from_text("Also, an emoticon like wO.o should not get detected") == []
 	assert get_urls_from_text("However, x.com? very much real.") == ["https://x.com"]

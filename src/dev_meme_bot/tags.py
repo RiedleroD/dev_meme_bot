@@ -16,13 +16,14 @@ async def sync_tag(
 	trusted: bool,
 	replace: Sequence[str | None] = (None, TRUSTED_TAG),
 ) -> None:
-	'''
-	Gives a user the trusted tag if they're trusted, and takes it away if they aren't.
+	"""
+	Give a user the trusted tag if they're trusted, and take it away if they aren't.
+
 	Admins are skipped, because bots can't change their tags. So are channels, which can't have any.
 
 	:replace: only change the tag if it's one of these. Others were set by hand.
 	Telegram may tell us the tag from before our last change, so the default has both of ours.
-	'''
+	"""
 	if userid < 0:
 		return
 	chatid = CONFIG['private_chat_id']

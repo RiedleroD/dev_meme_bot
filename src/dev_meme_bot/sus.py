@@ -46,7 +46,7 @@ async def get_sussy_data(u: User, db: database.UserDB) -> SussyData:
 	)
 
 def sussy_rater(sb: SussyData) -> tuple[int, SussyTupList]:
-	""" gives a score showing how likely or unlikely it is for an account to be a sockpuppet """
+	"""Give a score showing how likely or unlikely it is for an account to be a sockpuppet"""
 	sussy: SussyTupList = []
 
 	# in general:

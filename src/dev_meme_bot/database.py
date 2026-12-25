@@ -67,9 +67,7 @@ class UserDB:
 				self.create_user_row(userid)
 
 	def get_warns(self, userid: int) -> int:
-		'''
-		Get user's warns. Create user row if user was not captured
-		'''
+		"""Get user's warns. Create user row if user was not captured"""
 		self.ensure_user(userid)
 		with self.mutex:
 			c = self.db.cursor()
@@ -104,10 +102,7 @@ class UserDB:
 			return [row[0] for row in c.fetchall()]
 
 	def add_vk_messages(self, bad_user: int, msg_ids: list[int]) -> None:
-		'''
-		Adds `msg_ids` to the list of messages associated
-		with `bad_user`'s votekick.
-		'''
+		"""Add `msg_ids` to the list of messages associated with `bad_user`'s votekick."""
 		with self.mutex:
 			for msg_id in msg_ids:
 				self.db.execute(
@@ -117,9 +112,7 @@ class UserDB:
 			self.db.commit()
 
 	def cleanup_votekicks(self) -> None:
-		'''
-		Cleans up outdated votekick data from the database
-		'''
+		"""Clean up outdated votekick data from the database."""
 		with self.mutex:
 			c = self.db.cursor()
 			c.execute('''DELETE FROM votekicks WHERE timeout < JULIANDAY('NOW')''')
@@ -127,10 +120,7 @@ class UserDB:
 			self.db.commit()
 
 	def pop_expired_messages(self) -> list[int]:
-		'''
-		Returns the list of messages to be deleted
-		and removes them from the database
-		'''
+		"""Return the list of messages to be deleted and removes them from the database."""
 		with self.mutex:
 			c = self.db.cursor()
 			c.execute('''
@@ -149,10 +139,7 @@ class UserDB:
 			return msgs
 
 	def pop_vk_messages(self, bad_user: int) -> list[int]:
-		'''
-		Returns the list of messages associated with the votekick for the user with ID `bad_user`
-		and removes them from the database
-		'''
+		"""Return the list of messages associated with the votekick for the bad user and remove them from the db."""
 		with self.mutex:
 			c = self.db.cursor()
 			c.execute(

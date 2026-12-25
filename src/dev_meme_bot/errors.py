@@ -21,9 +21,10 @@ except Exception as e:
 
 async def error_handler(chat_id: int, update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
 	"""
-		Log the error and send a telegram message to notify the developer. largely based on the errorhandlerbot example
-	"""
+	Log the error and send a telegram message to notify the developer.
 
+	Largely based on the errorhandlerbot example.
+	"""
 	if context.error is not None:
 		tb_list = traceback.format_exception(None, context.error, context.error.__traceback__)
 		tb_string = "".join(tb_list)

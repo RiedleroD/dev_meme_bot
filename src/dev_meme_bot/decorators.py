@@ -9,10 +9,12 @@ from telegram.ext import CallbackContext, Application, CommandHandler, MessageHa
 from .common import escape_md
 
 def filter_chat(chat_id: int, chat: str) -> Callable[[Callable], Callable]:
-	'''
+	"""
+	Filter messages for a specific chat.
+
 	chat_id: id of a chat
 	chat: chat handle
-	'''
+	"""
 	def decorator(function: Callable) -> Callable:
 		async def wrapper(update: Update, context: CallbackContext) -> None:
 			if update.message is None:

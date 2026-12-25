@@ -76,6 +76,7 @@ select = [
 	"BLE", # flake8-blind-except
 	"C4", # flake8-comprehensions
 	"COM", # flake8-commas
+	"D", # pydocstyle
 	"DTZ", # flake8-datetimez
 	"E", # pycodestyle
 	"EXE", # flake8-executable
@@ -83,6 +84,7 @@ select = [
 	"FLY", # flynt
 	"ISC", # flake8-implicit-str-compat
 	"N", # pep8-naming
+	"PERF", # perflint
 	"PIE", # flake8-pie
 	# "PTH", # TODO: later
 	"PYI", # flake8-pyi
@@ -90,6 +92,7 @@ select = [
 	"SIM", # flake8-simplify
 	"TC", # flake8-type-checking
 	"UP", # pyupgrade
+	"W", # pycodestyle
 	"YTT", # flake8-2020
 
 	# flake8-bandit
@@ -98,8 +101,21 @@ select = [
 	"RET501", # no unnecessary `return None`
 ]
 ignore = [
+	"D100", # missing module docstring - TODO: shameful
+	"D101", # missing class docstring - TODO: shameful
+	"D102", # missing method docstring - TODO: shameful
+	"D103", # missing function docstring - TODO: shameful
+	"D104", # missing package docstring - TODO: shameful
+	"D105", # missing magicmeth docstring - TODO: shameful
+	"D206", # indent docstring with spaces, not tabs
+	"D400", # first line should end with period
+	"D415", # first line should end with punctuation
 	"SIM118", # "key in dict" instead of "key in dict.keys()"
+	"W191", # identation contains tabs
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
 
 [tool.coverage.run]
 source_pkgs = ["dev_meme_bot", "tests"]

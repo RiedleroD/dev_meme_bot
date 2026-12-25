@@ -276,12 +276,13 @@ async def get_reply_target(
 	sendback: str | None = None,
 	allow_ment: bool = False,
 ) -> tuple[Bannable, Message | None] | None:
-	'''
-	Returns the user and message that is supposed to be targeted. It might be a bot.
+	"""
+	Return the user and message that is supposed to be targeted. It might be a bot.
+
 	May return None if no target could be identified.
 
 	:allow_ment: whether to allow looking through user mentions to find a target user. only allows one target for now
-	'''
+	"""
 	if message.reply_to_message is not None:
 		if message.reply_to_message.forum_topic_created or message.reply_to_message.is_automatic_forward:
 			# ignore if target is autofw post by a linked channel or a forum topic
@@ -317,10 +318,11 @@ async def check_admin_to_user_action(
 	command: str,
 	usable_on_bots: bool = False,
 ) -> Bannable | None:
-	'''
-	It sends message if admin to user action is not possible and returns None
-	Returns user if it's possible.
-	'''
+	"""
+	Send message if admin to user action is not possible and return None.
+
+	Return user if it's possible.
+	"""
 	assert message.from_user is not None
 
 	if not await is_admin(message.chat, message.from_user):
@@ -344,9 +346,7 @@ async def kick_message(
 	db: database.UserDB,
 	mark_as_spam: bool = False,
 ) -> None:
-	'''
-	Removes a message, bans the user, and does all the necessary autofiltering stuff
-	'''
+	"""Remove a message, ban the user, and do all the necessary autofiltering work."""
 	users_to_ban: set[int] = set()
 	chats_to_ban: set[int] = set()
 	messages_to_delete = {message.id}
@@ -487,9 +487,7 @@ def get_urls_from_message(message: Message) -> set[str]:
 	return normalized_urls
 
 def get_urls_from_text(text: str) -> list[str]:
-	'''
-	Like get_urls_from_message, but for text that comes without entities
-	'''
+	"""Like get_urls_from_message, but for text that comes without entities"""
 	urls = []
 	for word in text.split():
 		# preprocessing common non-whitespace deliminators away…
