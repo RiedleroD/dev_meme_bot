@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import traceback
 from datetime import datetime
 from anyio import open_file
@@ -15,7 +14,7 @@ LOG_FP = '/var/log/riedlersdevbot.log'
 try:
 	with open(LOG_FP, 'a+') as f:
 		# mainly just an easy way to check if the file is writable
-		f.write(f'started at {datetime.now().strftime('%F %T')}')
+		f.write(f'started at {datetime.now().strftime('%F %T')}')  # noqa: DTZ005
 except Exception as e:
 	raise OSError(f"could not write to log file {LOG_FP}") from e
 
@@ -43,7 +42,7 @@ CHAT CONTEXT
 {context.chat_data}
 USER CONTEXT
 {context.user_data}
-""")
+""")  # noqa: DTZ005
 
 	if update is None and context.job is None and isinstance(context.error, NetworkError):
 		return # polling was interrupted, it retries on its own

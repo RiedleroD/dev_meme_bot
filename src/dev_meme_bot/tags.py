@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 from sys import stderr
 from collections.abc import Sequence
 

@@ -76,7 +76,9 @@ select = [
 	"BLE", # flake8-blind-except
 	"C4", # flake8-comprehensions
 	"COM", # flake8-commas
+	"DTZ", # flake8-datetimez
 	"E", # pycodestyle
+	"EXE", # flake8-executable
 	"F", # Pyflakes
 	"SIM", # flake8-simplify
 	"UP", # pyupgrade
