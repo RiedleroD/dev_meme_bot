@@ -3,8 +3,17 @@
 ## install dependencies
 
 ```shell
-pip install -r requirements.txt
+pip install .
 ```
+
+## hatch quickref
+
+This project uses [hatch](https://hatch.pypa.io/) for a few things:
+
+- typecheck: `hatch check types`
+- lint: `hatch check code`
+- test: `hatch test` (NOTE: -a for testing all python distributions, -c for measuring coverage)
+- run: `hatch run python3 -m dev_meme_bot`
 
 ## config
 if there's no config yet, the script will create an example one for you. Simply edit that one with your preferred values.
