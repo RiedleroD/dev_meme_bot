@@ -456,8 +456,10 @@ async def myrank(update: Update, context: CallbackContext) -> None:
 			break
 
 	if user is None:
-		text = "You're not on the leaderboard yet\\. " \
+		text = (
+			"You're not on the leaderboard yet\\. "
 			"Your score will increase with each successful votekick you participate in\\."
+		)
 		if not db.get_trusted(update.message.from_user.id):
 			text += "\nYou have to be a trusted user to participate in votekicks though\\."
 	else:

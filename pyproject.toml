@@ -80,6 +80,7 @@ select = [
 	"E", # pycodestyle
 	"EXE", # flake8-executable
 	"F", # Pyflakes
+	"ISC", # flake8-implicit-str-compat
 	"SIM", # flake8-simplify
 	"UP", # pyupgrade
 	"YTT", # flake8-2020
