@@ -3,6 +3,7 @@ from sys import stderr
 from math import floor, log10
 from datetime import datetime
 from collections.abc import Callable
+from pathlib import Path
 
 from telegram import Update, Bot, User, Chat, ChatMember, \
 	Message, MessageOriginUser, MessageOriginChat, MessageOriginChannel, \
@@ -27,7 +28,7 @@ private_chat_id: int = CONFIG['private_chat_id']
 private_chat_username: str = CONFIG['private_chat_username']
 
 print('loading/creating database')
-db = database.UserDB(CONFIG['database_path'])
+db = database.UserDB(Path(CONFIG['database_path']))
 
 print("initializing commands")
 EVERYWHERE = BotCommandScopeDefault()

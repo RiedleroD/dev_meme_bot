@@ -1,6 +1,6 @@
 import sqlite3
 from threading import RLock
-from os.path import exists
+from pathlib import Path
 
 DB_SCHEME_VERSION = 4
 
@@ -9,12 +9,12 @@ class UserDB:
 	mutex: RLock
 	db: sqlite3.Connection
 
-	def __init__(self, db_path: str):
+	def __init__(self, db_path: Path):
 		self.mutex = RLock()
 		self.open(db_path)
 
-	def open(self, db_path: str) -> None:
-		if not exists(db_path):
+	def open(self, db_path: Path) -> None:
+		if not db_path.exists(follow_symlinks=True):
 			print("creating new DB…")
 		self.db = sqlite3.connect(db_path, check_same_thread=False)
 		self.db.execute("""CREATE TABLE IF NOT EXISTS users(

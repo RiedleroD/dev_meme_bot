@@ -1,6 +1,7 @@
 import traceback
 from datetime import datetime
 from anyio import open_file
+from pathlib import Path
 
 from telegram import User, Update
 from telegram.constants import MessageLimit, ParseMode
@@ -12,7 +13,7 @@ from .common import escape_md
 LOG_FP = '/var/log/riedlersdevbot.log'
 
 try:
-	with open(LOG_FP, 'a+') as f:
+	with Path(LOG_FP).open('a+') as f:
 		# mainly just an easy way to check if the file is writable
 		f.write(f'started at {datetime.now().strftime('%F %T')}')  # noqa: DTZ005
 except Exception as e:

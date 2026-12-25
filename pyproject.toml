@@ -93,7 +93,7 @@ select = [
 	"PGH", # pygrep-hooks
 	"PIE", # flake8-pie
 	"PL", # pylint
-	# "PTH", # TODO: later
+	"PTH",
 	"PYI", # flake8-pyi
 	"PT", # flake8-pytest-style
 	"Q", # flake8-quotes

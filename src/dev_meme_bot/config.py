@@ -1,7 +1,7 @@
-from os import path
 import sys
 import json
 from typing import TypedDict
+from pathlib import Path
 
 class Config(TypedDict):
 	token: str
@@ -12,7 +12,7 @@ class Config(TypedDict):
 	spam_threshhold: int
 	sus_threshhold: float
 	spam_minlength: int
-	autodelete_every_seconds: None | int
+	autodelete_every_seconds: int | None
 	votes_required: int
 
 
@@ -30,15 +30,15 @@ defaultconfig: Config = {
 }
 
 print("reading config")
-CURDIR = './'
-CONFPATH = path.join(CURDIR, 'config.json')
-if not path.exists(CONFPATH):
-	with open(CONFPATH, 'w') as f:
+CURDIR = Path('./')
+CONFPATH = Path(CURDIR) / 'config.json'
+if not CONFPATH.exists():
+	with CONFPATH.open("w") as f:
 		json.dump(defaultconfig, f, indent=2)
 		print(f'Config was created in {CONFPATH}, please edit it')
 		sys.exit(0)
 
-with open(CONFPATH) as f:
+with CONFPATH.open("r") as f:
 	CONFIG: Config = json.load(f)
 
 for k, v in defaultconfig.items():
@@ -46,5 +46,5 @@ for k, v in defaultconfig.items():
 		CONFIG[k] = v  # type: ignore[literal-required]
 		print(f"  defaulting to {k}={v}")
 
-CONFIG['database_path'] = path.join(CURDIR, CONFIG['database_path'])
+CONFIG['database_path'] = str(CURDIR / CONFIG['database_path'])
 print(f"looking for DB in {CONFIG['database_path']}")
