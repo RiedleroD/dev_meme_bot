@@ -73,12 +73,17 @@ line-length = 120
 select = [
 	"ASYNC", # flake8-async
 	"B", # flake8-bugbear
+	"BLE", # flake8-blind-except
+	"C4", # flake8-comprehensions
 	"COM", # flake8-commas
 	"E", # pycodestyle
 	"F", # Pyflakes
 	"SIM", # flake8-simplify
 	"UP", # pyupgrade
 	"YTT", # flake8-2020
+
+	# flake8-bandit
+	"S102", # no exec
 ]
 ignore = [
 	"SIM118", # "key in dict" instead of "key in dict.keys()"

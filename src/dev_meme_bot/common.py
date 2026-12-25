@@ -484,7 +484,7 @@ def get_urls_from_message(message: Message) -> set[str]:
 			user_link = f"https://t.me/{username}"
 			urls.append(user_link)
 
-	normalized_urls = set(normalize_url(url) for url in urls if url)
+	normalized_urls = {normalize_url(url) for url in urls if url}
 	return normalized_urls
 
 def get_urls_from_text(text: str) -> list[str]:
