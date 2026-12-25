@@ -442,11 +442,11 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 
 @on_command("crash")
 @filter_chat(private_chat_id, private_chat_username)
-async def crash(update: Update, context: CallbackContext) -> None:
+async def crash(_update: Update, _context: CallbackContext) -> None:
 	raise RuntimeError('this is an exception for testing the error handler')
 
 @on_command("myrank", "show your votekick rank and score", EVERYWHERE)
-async def myrank(update: Update, context: CallbackContext) -> None:
+async def myrank(update: Update, _context: CallbackContext) -> None:
 	assert update.message is not None
 	assert update.message.from_user is not None
 
@@ -505,7 +505,7 @@ async def on_text_message(update: Update, context: CallbackContext) -> None:
 # only one handler per group runs, so this needs its own to see every message
 @on_message(filters.Chat(private_chat_id), group=-1)
 @on_reaction(private_chat_id)
-async def on_any_message(update: Update, context: CallbackContext) -> None:
+async def on_any_message(update: Update, _context: CallbackContext) -> None:
 	# remembering users we've come across
 	users_to_search: list[BannableUserWithBoth | BannableChatWithObj] = []
 

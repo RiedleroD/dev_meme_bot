@@ -72,6 +72,7 @@ line-length = 120
 [tool.ruff.lint]
 select = [
 	"A", # flake8-builtins
+	"ARG", # flake8-unused-arguments
 	"ASYNC", # flake8-async
 	"B", # flake8-bugbear
 	"BLE", # flake8-blind-except
@@ -95,11 +96,13 @@ select = [
 	# "PTH", # TODO: later
 	"PYI", # flake8-pyi
 	"PT", # flake8-pytest-style
-	"Q",
+	"Q", # flake8-quotes
 	"RUF", # ruff
 	"SIM", # flake8-simplify
+	"SLOT", # flake8-slots
 	"TC", # flake8-type-checking
-	"TRY",
+	"TID", # flake8-tidy
+	"TRY", # tryceratops
 	"UP", # pyupgrade
 	"W", # pycodestyle
 	"YTT", # flake8-2020
@@ -108,6 +111,12 @@ select = [
 	"S102", # no exec
 	# flake8-return
 	"RET501", # no unnecessary `return None`
+	# flake8-todos
+	"TD001", # invalid todo tag
+	"TD004", # missing colon in "todo:"
+	"TD005", # missing todo description
+	"TD006", # not capitalized
+	"TD007", # missing space after todo colon
 ]
 ignore = [
 	"D100", # missing module docstring - TODO: shameful
@@ -124,6 +133,7 @@ ignore = [
 	"PLR2004", # magic value used in comparison
 	"Q000", # single quotes found but double quotes preferred - TODO: just a looot of work
 	"SIM118", # "key in dict" instead of "key in dict.keys()"
+	"TID252", # absolute imports over relative - TODO: also a huge changeset
 	"TRY003",
 	"W191", # identation contains tabs
 ]
