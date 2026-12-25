@@ -22,10 +22,10 @@ def filter_chat(chat_id: int, chat: str) -> Callable[[Callable], Callable]:
 			if update.message.chat_id != chat_id:
 				try:
 					await update.message.chat.send_message(
-						f'''This feature only works in chat @{escape_md(chat)}
+						f"""This feature only works in chat @{escape_md(chat)}
 
 If you want to use this bot outside that group, please contact the developer: \
-[@RiedleroD](tg://user?id=388037461)''',
+[@RiedleroD](tg://user?id=388037461)""",
 						parse_mode=ParseMode.MARKDOWN_V2,
 					)
 				except TelegramError as e:
