@@ -49,7 +49,7 @@ async def set_commands(app: Application) -> None:
 application = Application.builder().token(CONFIG["token"]).post_init(set_commands).build()
 
 if application.job_queue is None:
-	raise Exception("missing requirement: python-telegram-bot[job-queue]")
+	raise RuntimeError("missing requirement: python-telegram-bot[job-queue]")
 
 
 async def delete_vk_messages(context: CallbackContext) -> None:
@@ -443,7 +443,7 @@ async def leaderboard(update: Update, context: CallbackContext) -> None:
 @on_command("crash")
 @filter_chat(private_chat_id, private_chat_username)
 async def crash(update: Update, context: CallbackContext) -> None:
-	raise Exception('this is an exception for testing the error handler')
+	raise RuntimeError('this is an exception for testing the error handler')
 
 @on_command("myrank", "show your votekick rank and score", EVERYWHERE)
 async def myrank(update: Update, context: CallbackContext) -> None:

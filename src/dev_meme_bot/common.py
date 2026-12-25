@@ -360,7 +360,7 @@ async def kick_message(
 		associd = message.from_user.id
 		users_to_ban.add(message.from_user.id)
 	else:
-		raise Exception("could not associate kicked message with any user or channel-user")
+		raise RuntimeError("could not associate kicked message with any user or channel-user")
 
 	guestattrs = (
 		'guest_bot_caller_user',
