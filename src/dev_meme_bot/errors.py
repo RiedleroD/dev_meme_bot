@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import traceback
 from datetime import datetime
+from anyio import open_file
 
 from telegram import User, Update
 from telegram.constants import MessageLimit, ParseMode
@@ -31,8 +32,8 @@ async def error_handler(chat_id: int, update: object, context: ContextTypes.DEFA
 		tb_string = "<no traceback lol get rekt>"
 
 	update_str = update.to_dict() if isinstance(update, Update) else str(update)
-	with open(LOG_FP, "a+") as f:
-		f.write(f"""
+	async with await open_file(LOG_FP, "a+") as f:
+		await f.write(f"""
 error at {datetime.now().strftime('%F %T')}
 TRACEBACK
 {tb_string}

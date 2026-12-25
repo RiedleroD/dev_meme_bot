@@ -71,12 +71,14 @@ line-length = 120
 
 [tool.ruff.lint]
 select = [
+	"ASYNC", # flake8-async
+	"B", # flake8-bugbear
+	"COM", # flake8-commas
 	"E", # pycodestyle
 	"F", # Pyflakes
-	"UP", # pyupgrade
-	"B", # flake8-bugbear
 	"SIM", # flake8-simplify
-	"COM", # flake8-commas
+	"UP", # pyupgrade
+	"YTT", # flake8-2020
 ]
 ignore = [
 	"SIM118", # "key in dict" instead of "key in dict.keys()"
