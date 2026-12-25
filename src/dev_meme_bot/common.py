@@ -290,13 +290,12 @@ async def get_reply_target(
 		elif message.reply_to_message.from_user is None:
 			await message.reply_text("somehow we couldn't get the user of the replied message…")
 			return None
-		else:
-			if message.reply_to_message.sender_chat is not None:
-				target = (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
+		elif message.reply_to_message.sender_chat is not None:
+			target = (BannableChatWithObj.from_chat(message.reply_to_message.sender_chat), message.reply_to_message)
 
-				return target if await assert_not_targeting_linked_channel(message, target[0], sendback) else None
-			else:
-				return (BannableUserWithObj.from_user(message.reply_to_message.from_user), message.reply_to_message)
+			return target if await assert_not_targeting_linked_channel(message, target[0], sendback) else None
+		else:
+			return (BannableUserWithObj.from_user(message.reply_to_message.from_user), message.reply_to_message)
 	if allow_ment:
 		# if the message isn't a reply, try finding mentions in the message
 		tuser = await get_ments_from_msg(message, False, sendback)
@@ -493,11 +492,11 @@ def get_urls_from_text(text: str) -> list[str]:
 		# preprocessing common non-whitespace deliminators away…
 		try:
 			if word[-1] in ',.:!?':
-				word = word[:-1]
+				word = word[:-1]  # noqa: PLW2901
 			if word[0] in '([':
-				word = word[1:]
+				word = word[1:]  # noqa: PLW2901
 			if word[-1] in '])':
-				word = word[:-1]
+				word = word[:-1]  # noqa: PLW2901
 		except IndexError:
 			continue
 
@@ -549,7 +548,7 @@ def normalize_url(url: str) -> str:
 			parsed = urlparse(f'https://{url}')
 	except ValueError: # not a valid host, but the raw text can still be compared
 		return url
-	if parsed.scheme == '' or parsed.scheme == "http":
+	if parsed.scheme in {'', "http"}:
 		parsed = parsed._replace(scheme='https')
 	parsed = parsed._replace(netloc=parsed.netloc.lower())
 	# remove trailing slash

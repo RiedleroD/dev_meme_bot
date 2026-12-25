@@ -85,7 +85,9 @@ select = [
 	"ISC", # flake8-implicit-str-compat
 	"N", # pep8-naming
 	"PERF", # perflint
+	"PGH", # pygrep-hooks
 	"PIE", # flake8-pie
+	"PL", # pylint
 	# "PTH", # TODO: later
 	"PYI", # flake8-pyi
 	"PT", # flake8-pytest-style
@@ -110,6 +112,9 @@ ignore = [
 	"D206", # indent docstring with spaces, not tabs
 	"D400", # first line should end with period
 	"D415", # first line should end with punctuation
+	"PLR0912", # too many branches
+	"PLR0915", # too many statements
+	"PLR2004", # magic value used in comparison
 	"SIM118", # "key in dict" instead of "key in dict.keys()"
 	"W191", # identation contains tabs
 ]
