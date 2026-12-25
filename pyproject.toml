@@ -81,6 +81,8 @@ select = [
 	"EXE", # flake8-executable
 	"F", # Pyflakes
 	"ISC", # flake8-implicit-str-compat
+	"PIE", # flake8-pie
+	"PYI", # flake8-pyi
 	"SIM", # flake8-simplify
 	"UP", # pyupgrade
 	"YTT", # flake8-2020

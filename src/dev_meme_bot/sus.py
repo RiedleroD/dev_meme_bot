@@ -21,7 +21,7 @@ class SussyData:
 	badlinkInBio: bool # whether there's a banned link in the bio
 
 
-type sussytuplist = list[tuple[str, int]] # [(reason, score)]
+type SussyTupList = list[tuple[str, int]] # [(reason, score)]
 
 async def get_bio(u: User) -> str | None:
 	try:
@@ -45,9 +45,9 @@ async def get_sussy_data(u: User, db: database.UserDB) -> SussyData:
 		any(db.check_message_badness(hashdigest(link)) >= CONFIG['spam_threshhold'] for link in bio_links),
 	)
 
-def sussy_rater(sb: SussyData) -> tuple[int, sussytuplist]:
+def sussy_rater(sb: SussyData) -> tuple[int, SussyTupList]:
 	""" gives a score showing how likely or unlikely it is for an account to be a sockpuppet """
-	sussy: sussytuplist = []
+	sussy: SussyTupList = []
 
 	# in general:
 	# - 1: negligible
